@@ -1,3 +1,4 @@
+import { activeLeagues } from "@bancada/core";
 import { NextRequest, NextResponse } from "next/server";
 import { getLiveMatches, getMatches, getTeamMatches, isDemo } from "@/lib/data";
 import { triggerGoalWatch } from "@/lib/goalWatch";
@@ -17,6 +18,8 @@ export async function GET(req: NextRequest) {
       const { window, fixtures } = await getTeamMatches(Number(teamId), league);
       const seen = new Set(window.map((m) => m.id));
       matches = [...window, ...fixtures.filter((m) => !seen.has(m.id))];
+    } else if (league === "all") {
+      matches = (await Promise.all(activeLeagues().map(l => getMatches(l.id)))).flat();
     } else {
       matches = liveOnly ? await getLiveMatches(league) : await getMatches(league);
     }

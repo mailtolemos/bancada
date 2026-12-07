@@ -86,6 +86,11 @@ check("pré-jogo cedo demais", pre.length === 0);
 pre = detectEvents({}, [{ ...upcoming, utcDate: "2026-08-21T17:50:00.000Z" }], NOW);
 check("pré-jogo não avisa depois da hora", pre.length === 0);
 
+const paused = { ...base, status: "PAUSED" as const };
+check("intervalo", detectEvents({ "1": { h: 1, a: 0, status: "IN_PLAY" } }, [paused]).map(e => e.kind).join() === "halftime");
+check("intervalo não repete", detectEvents({ "1": { h: 1, a: 0, status: "PAUSED" } }, [paused]).length === 0);
+check("segunda parte", detectEvents({ "1": { h: 1, a: 0, status: "PAUSED" } }, [base]).map(e => e.kind).join() === "resume");
+
 if (failures) {
   console.error(`${failures} testes falharam`);
   process.exit(1);

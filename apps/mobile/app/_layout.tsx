@@ -1,8 +1,17 @@
+import { useEffect } from "react";
+import { AppState } from "react-native";
+import { refreshReminders } from "@/lib/favourites";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useTheme } from "@/lib/theme";
 
 export default function RootLayout() {
+  useEffect(() => {
+    const refresh = () => { refreshReminders().catch(() => {}); };
+    refresh();
+    const listener = AppState.addEventListener("change", state => { if (state === "active") refresh(); });
+    return () => listener.remove();
+  }, []);
   const theme = useTheme();
   return (
     <>

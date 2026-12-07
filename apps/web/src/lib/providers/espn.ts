@@ -485,8 +485,8 @@ function toEvent(k: EspnKeyEvent, match: Match): MatchEvent | null {
   else if (text.includes("penalty") && (text.includes("scored") || k.scoringPlay)) type = "PENALTY_GOAL";
   else if (text.includes("penalty") && text.includes("missed")) type = "PENALTY_MISSED";
   else if (text.includes("goal") || k.scoringPlay) type = "GOAL";
+  else if (text.includes("red card") || text.includes("second yellow")) type = "RED";
   else if (text.includes("yellow")) type = "YELLOW";
-  else if (text.includes("red")) type = "RED";
   else if (text.includes("substitution")) type = "SUB";
   else if (text.includes("kickoff") || text.includes("kick off")) type = "KICKOFF";
   else if (text.includes("halftime") || text.includes("half-time")) type = "HALFTIME";

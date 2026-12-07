@@ -1,5 +1,6 @@
-import { useMemo } from "react";
-import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { favourites, refreshReminders } from "@/lib/favourites";
+import { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { clubMetaForTeamName, getClub, LIVE_STATUSES } from "@bancada/core";
 import { api, API } from "@/lib/api";
@@ -15,6 +16,12 @@ export default function ClubScreen() {
   const theme = useTheme();
   const dict = useDict();
 
+  const [ids, setIds] = useState<number[]>([]);
+  const [alerts, setAlerts] = useState(false);
+  useEffect(() => {
+    favourites?.favourites().then(setIds);
+    favourites?.reminderStatus().then(setAlerts);
+  }, []);
   const standingsQ = usePolling(() => api.standings());
   const matchesQ = usePolling(() => api.matches(), 30_000);
   const rumorsQ = usePolling(() => api.rumors(slug));
@@ -85,6 +92,18 @@ export default function ClubScreen() {
             </Text>
           </View>
         </View>
+        {favourites && <View style={{ paddingHorizontal: 14, gap: 8, paddingBottom: 8 }}>
+          <Pressable accessibilityRole="button" onPress={async () => {
+            setIds(await favourites.setFavourite(team.id, !ids.includes(team.id)));
+            await refreshReminders().catch(() => {});
+          }}><Text style={{ color: theme.pitch }}>{ids.includes(team.id) ? "★ Favorito" : "☆ Adicionar aos favoritos"}</Text></Pressable>
+          {ids.includes(team.id) && <Pressable accessibilityRole="button" onPress={async () => {
+            const enabled = await favourites.reminders(!alerts);
+            if (!alerts && !enabled) Alert.alert("Notificações", "Permite as notificações da Bancada nas Definições do iPhone.");
+            setAlerts(enabled);
+            await refreshReminders().catch(() => {});
+          }}><Text style={{ color: theme.c.text }}>{alerts ? "Desativar alertas em direto" : "Ativar alertas em direto dos favoritos"}</Text></Pressable>}
+        </View>}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}

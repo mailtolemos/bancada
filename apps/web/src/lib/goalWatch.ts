@@ -11,7 +11,8 @@
 import { activeLeagues, clubMetaForTeamName, LIVE_STATUSES, type Match } from "@bancada/core";
 import { kvGet, kvLock, kvSet } from "./kv";
 import { pushConfigured, sendToClub, type PushPayload } from "./push";
-import { getMatches } from "./data";
+import { appleConfigured, sendApple } from "./applePush";
+import { getMatchDetail, getMatches } from "./data";
 
 interface Snapshot {
   [matchId: string]: {
@@ -24,9 +25,11 @@ interface Snapshot {
 }
 
 export interface GoalEvent {
-  kind: "prematch" | "kickoff" | "goal" | "fulltime";
+  kind: "prematch" | "kickoff" | "goal" | "halftime" | "resume" | "red" | "fulltime";
   match: Match;
   /** para golos: qual equipa marcou ("home" | "away") */
+  card?: string;
+  label?: string;
   scorer?: "home" | "away";
 }
 
@@ -48,12 +51,14 @@ export function detectEvents(prev: Snapshot, matches: Match[], now = Date.now())
 
     if (!before) {
       // Primeira observação: só notifica se acabou de começar.
-      if (live && (m.minute ?? 0) <= 5) events.push({ kind: "kickoff", match: m });
+      if (m.status === "IN_PLAY" && m.minute != null && m.minute <= 5) events.push({ kind: "kickoff", match: m });
       continue;
     }
     if (!LIVE_STATUSES.includes(before.status as Match["status"]) && live) {
       events.push({ kind: "kickoff", match: m });
     }
+    if (before.status === "IN_PLAY" && m.status === "PAUSED") events.push({ kind: "halftime", match: m });
+    if (before.status === "PAUSED" && m.status === "IN_PLAY") events.push({ kind: "resume", match: m });
     if (m.score.home != null && before.h != null && m.score.home > before.h) {
       events.push({ kind: "goal", match: m, scorer: "home" });
     }
@@ -104,6 +109,11 @@ function payloadFor(event: GoalEvent): PushPayload {
       tag: `kickoff-${m.id}`,
     };
   }
+  if (event.kind === "halftime" || event.kind === "resume" || event.kind === "red") {
+    const title = event.kind === "red" ? "Cartão vermelho" : event.kind === "resume" ? "Recomeçou o jogo" : "Intervalo";
+    return { title: event.label ? title + " · " + event.label : title,
+      body: m.home.shortName + " " + score + " " + m.away.shortName, url, tag: [event.kind,m.id,event.card].filter(Boolean).join("-") };
+  }
   if (event.kind === "fulltime") {
     return {
       title: `Final: ${m.home.shortName} ${score} ${m.away.shortName}`,
@@ -129,9 +139,9 @@ const LOCK_KEY = "goalwatch:lock";
  * `force` ignora o throttle (usado pelo cron).
  */
 export async function runGoalWatch(force = false): Promise<{ events: number; sent: number }> {
-  if (!pushConfigured()) return { events: 0, sent: 0 };
+  if (!pushConfigured() && !appleConfigured()) return { events: 0, sent: 0 };
   // Throttle curto: golos devem chegar depressa, mas sem martelar as fontes.
-  if (!force && !(await kvLock(LOCK_KEY, 20))) return { events: 0, sent: 0 };
+  if (!(await kvLock(LOCK_KEY, force ? 15 : 20))) return { events: 0, sent: 0 };
 
   const lists = await Promise.all(
     activeLeagues().map((l) => getMatches(l.id).catch(() => [] as Match[]))
@@ -143,6 +153,21 @@ export async function runGoalWatch(force = false): Promise<{ events: number; sen
   const prev: Snapshot = prevRaw ? (JSON.parse(prevRaw) as Snapshot) : {};
   const events = prevRaw ? detectEvents(prev, matches) : [];
 
+  for (const match of matches.filter(m => LIVE_STATUSES.includes(m.status) || (m.status === "FINISHED" && prev[String(m.id)]?.status !== "FINISHED" && prev[String(m.id)]))) {
+    const detail = await getMatchDetail(match.id, match.leagueId).catch(() => null);
+    if (!detail) continue;
+    const key = "goalwatch:cards:" + match.id;
+    const prior = await kvGet(key);
+    const seen = new Set<string>(prior ? JSON.parse(prior) : []);
+    for (const e of detail.events.filter(e => e.type === "RED")) {
+      const card = [e.teamId, e.minute, e.extraMinute, e.player].join("-");
+      if (!seen.has(card) && (prior || ["TIMED","SCHEDULED"].includes(prev[String(match.id)]?.status))) {
+        events.push({ kind: "red", match, card, label: [e.player, e.minute + "′"].filter(Boolean).join(" · ") });
+      }
+      seen.add(card);
+    }
+    await kvSet(key, JSON.stringify([...seen]), 86400);
+  }
   // Guarda o snapshot novo antes de enviar (evita duplicados em corridas).
   await kvSet(SNAP_KEY, JSON.stringify(toSnapshot(matches, prev, events)), 24 * 3600);
 
@@ -152,6 +177,7 @@ export async function runGoalWatch(force = false): Promise<{ events: number; sen
     const homeSlug = clubMetaForTeamName(event.match.home.name).slug;
     const awaySlug = clubMetaForTeamName(event.match.away.name).slug;
     const results = await Promise.all([
+      sendApple([event.match.home.id, event.match.away.id], payload),
       sendToClub(homeSlug, payload),
       sendToClub(awaySlug, payload),
     ]);
