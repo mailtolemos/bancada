@@ -12,8 +12,21 @@
       "bundleIdentifier": "app.bancada.mobile",
       "supportsTablet": false,
       "infoPlist": {
-        "CFBundleAllowMixedLocalizations": true
-      }
+        "CFBundleAllowMixedLocalizations": true,
+        "UIApplicationSceneManifest": {
+          "UIApplicationSupportsMultipleScenes": false,
+          "UISceneConfigurations": {
+            "UIWindowSceneSessionRoleApplication": [
+              {
+                "UISceneConfigurationName": "Bancada",
+                "UISceneDelegateClassName": "$(PRODUCT_MODULE_NAME).BancadaSceneDelegate"
+              }
+            ]
+          }
+        },
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "buildNumber": "2"
     },
     "android": {
       "package": "app.bancada.mobile",
@@ -29,7 +42,8 @@
     },
     "plugins": [
       "expo-router",
-      "expo-localization"
+      "expo-localization",
+      "./plugins/withBancadaScene"
     ],
     "extra": {
       "apiUrl": "https://www.bancada.live"
