@@ -31,12 +31,15 @@ export default function MatchScreen() {
   const dict = useDict();
   const { data: match, loading, refreshing, refresh } = usePolling(
     () => api.match(Number(id), liga),
-    30_000
+    30_000,
+    JSON.stringify([id, liga])
   );
 
-  if (loading || !match) {
+  if (loading) {
     return <ActivityIndicator color={theme.pitch} style={{ marginTop: 48 }} />;
   }
+
+  if (!match) return <Text accessibilityRole="button" onPress={refresh} style={{padding:24,color:theme.pitch}}>{dict.common.error} ↻</Text>;
 
   const live = LIVE_STATUSES.includes(match.status);
   const played = match.score.home != null;

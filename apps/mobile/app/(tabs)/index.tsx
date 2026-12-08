@@ -16,8 +16,8 @@ export default function HomeScreen() {
   const dict = useDict();
   const [league, setLeague] = useState<string>(DEFAULT_LEAGUE);
 
-  const matchesQ = usePolling(() => api.matches(league), 30_000);
-  const standingsQ = usePolling(() => api.standings(league));
+  const matchesQ = usePolling(() => api.matches(league), 30_000, league);
+  const standingsQ = usePolling(() => api.standings(league), undefined, league);
   const newsQ = usePolling(() => api.news());
 
   const matches = useMemo(() => matchesQ.data ?? [], [matchesQ.data]);

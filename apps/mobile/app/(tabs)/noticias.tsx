@@ -17,7 +17,7 @@ export default function NewsScreen() {
     if (tab === "rumors") return api.rumors();
     if (tab === "community") return api.community();
     return api.news();
-  });
+  }, undefined, tab);
 
   const tabs: Array<{ id: Tab; label: string }> = [
     { id: "news", label: dict.news.tabNews },

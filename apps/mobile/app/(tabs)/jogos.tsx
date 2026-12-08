@@ -13,7 +13,7 @@ export default function MatchesScreen() {
   const theme = useTheme();
   const dict = useDict();
   const [league, setLeague] = useState<string>(DEFAULT_LEAGUE);
-  const { data, loading, refreshing, refresh } = usePolling(() => api.matches(league), 30_000);
+  const { data, loading, refreshing, refresh } = usePolling(() => api.matches(league), 30_000, league);
 
   const matches = useMemo(() => data ?? [], [data]);
   const live = matches.filter((m) => LIVE_STATUSES.includes(m.status));

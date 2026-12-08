@@ -38,6 +38,8 @@ export function MatchRow({
 
   return (
     <Pressable
+      accessibilityRole="button"
+      style={({pressed}) => ({opacity: pressed ? 0.65 : 1})}
       onPress={() =>
         router.push({ pathname: "/jogo/[id]", params: { id: String(match.id), liga: match.leagueId } })
       }
@@ -53,7 +55,7 @@ export function MatchRow({
           borderColor: live ? theme.live : theme.c.border,
         }}
       >
-        <View style={{ width: 52, alignItems: "center" }}>
+        <View style={{ width: 68, alignItems: "center", paddingRight: 8, borderRightWidth: 1, borderColor: theme.c.border }}>
           {live ? (
             <Text style={{ color: theme.live, fontWeight: "800", fontSize: 12 }}>
               {match.status === "PAUSED"
@@ -64,7 +66,7 @@ export function MatchRow({
             </Text>
           ) : played ? (
             <Text style={{ color: theme.c.subtext, fontSize: 11, fontWeight: "600" }}>
-              {dict.match.finished}
+              {dict.match.finished}{showDay ? "\n" + dayStr(match.utcDate) : ""}
             </Text>
           ) : (
             <>
@@ -97,12 +99,12 @@ function TeamLine({
 }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-      <Crest team={team} size={20} />
+      <Crest team={team} size={24} />
       <Text style={{ flex: 1, color: theme.c.text, fontWeight: "600", fontSize: 14 }} numberOfLines={1}>
         {team.shortName}
       </Text>
       {score != null && (
-        <Text style={{ color: theme.c.text, fontWeight: "800", fontSize: 14 }}>{score}</Text>
+        <Text style={{ color: theme.c.text, fontWeight: "800", fontVariant: ["tabular-nums"], fontSize: 19 }}>{score}</Text>
       )}
     </View>
   );

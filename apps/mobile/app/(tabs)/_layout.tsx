@@ -1,6 +1,6 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useTheme } from "@/lib/theme";
 import { useDict } from "@/lib/i18n";
 
@@ -20,16 +20,24 @@ export default function TabsLayout() {
 
   return (
     <Tabs
-      screenOptions={{
+      backBehavior="history"
+      screenOptions={({ route, navigation }) => ({
+        headerLeft: route.name === "index" ? undefined : () => (
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" style={{ width: 48, height: 44, alignItems: "center", justifyContent: "center" }}
+            onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate("index")}>
+            <Ionicons name="chevron-back" size={25} color={theme.c.text} />
+          </Pressable>
+        ),
         headerStyle: { backgroundColor: theme.c.bg },
         headerShadowVisible: false,
-        headerTitle: () => <LogoTitle />,
+        headerTitle: route.name === "index" ? () => <LogoTitle /> : undefined,
+        headerTitleStyle: { fontWeight: "800", fontSize: 22 },
         headerTitleAlign: "left",
         tabBarStyle: { backgroundColor: theme.c.card, borderTopColor: theme.c.border },
         tabBarActiveTintColor: theme.pitch,
         tabBarInactiveTintColor: theme.c.subtext,
         sceneStyle: { backgroundColor: theme.c.bg },
-      }}
+      })}
     >
       <Tabs.Screen
         name="index"

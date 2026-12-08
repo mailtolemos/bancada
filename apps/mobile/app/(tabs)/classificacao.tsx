@@ -12,7 +12,7 @@ export default function StandingsScreen() {
   const theme = useTheme();
   const dict = useDict();
   const [league, setLeague] = useState<string>(DEFAULT_LEAGUE);
-  const { data, loading, refreshing, refresh } = usePolling(() => api.standings(league));
+  const { data, loading, refreshing, refresh } = usePolling(() => api.standings(league), undefined, league);
 
   return (
     <ScrollView

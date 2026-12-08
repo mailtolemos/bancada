@@ -5,6 +5,8 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useTheme } from "@/lib/theme";
 
+export const unstable_settings = { initialRouteName: "(tabs)" };
+
 export default function RootLayout() {
   useEffect(() => {
     const refresh = () => { refreshReminders().catch(() => {}); };
@@ -18,6 +20,8 @@ export default function RootLayout() {
       <StatusBar style={theme.dark ? "light" : "dark"} />
       <Stack
         screenOptions={{
+          gestureEnabled: true,
+          headerBackButtonDisplayMode: "minimal",
           headerStyle: { backgroundColor: theme.c.bg },
           headerTintColor: theme.c.text,
           headerTitleStyle: { fontWeight: "800" },

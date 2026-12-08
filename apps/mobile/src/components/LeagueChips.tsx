@@ -21,13 +21,17 @@ export function LeagueChips({
         const active = l.id === current;
         return (
           <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
             key={l.id}
             onPress={() => onChange(l.id)}
             style={{
               backgroundColor: active ? theme.c.text : theme.c.chip,
               borderRadius: 999,
               paddingHorizontal: 12,
-              paddingVertical: 6,
+              minHeight: 44,
+              justifyContent: "center",
+              paddingVertical: 8,
             }}
           >
             <Text
