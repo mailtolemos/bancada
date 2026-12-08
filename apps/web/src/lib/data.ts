@@ -40,7 +40,7 @@ const TTL = {
 } as const;
 
 export function isDemo(): boolean {
-  return process.env.BANCADA_DEMO === "1";
+  return process.env.NODE_ENV !== "production" && process.env.BANCADA_DEMO === "1";
 }
 
 function useFootballData(league: League): boolean {
@@ -95,7 +95,7 @@ export async function getMatches(leagueId?: string): Promise<Match[]> {
         ? fd.getMatches(lg, { dateFrom: dateStr(-7), dateTo: dateStr(10) })
         : espn.getMatches(lg),
     TTL.idle * 6
-  ).catch(() => (lg.id === DEFAULT_LEAGUE ? demoMatches() : []));
+  );
   noteLive(lg.id, matches);
   return matches;
 }
@@ -236,7 +236,7 @@ export async function getStandingsGroups(leagueId?: string): Promise<StandingsGr
   return cached<StandingsGroup[]>(`standings:${lg.id}`, TTL.standings, async () => {
     if (useFootballData(lg)) return [{ name: null, rows: await fd.getStandings(lg) }];
     return espn.getStandings(lg);
-  }).catch(() => (lg.id === DEFAULT_LEAGUE ? [{ name: null, rows: demoStandings() }] : []));
+  });
 }
 
 /** Classificação achatada (compatível com vistas simples). */
@@ -260,7 +260,7 @@ export async function getScorers(leagueId?: string): Promise<Scorer[]> {
       if (fd.isConfigured() && lg.fdCode) return fd.getScorers(lg);
       throw new Error("sem fornecedor de marcadores");
     }
-  }).catch(() => (lg.id === DEFAULT_LEAGUE ? demoScorers() : []));
+  });
 }
 
 /** Etiqueta da época em curso, ex: "2026-27" (para mostrar na UI). */

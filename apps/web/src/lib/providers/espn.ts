@@ -37,6 +37,7 @@ async function espn<T>(url: string): Promise<T> {
     // Nota: o edge da ESPN rejeita alguns User-Agents; este passa de forma fiável.
     headers: { "User-Agent": "curl/8.5.0", Accept: "*/*" },
     cache: "no-store",
+    signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`ESPN ${res.status}`);
   return res.json() as Promise<T>;

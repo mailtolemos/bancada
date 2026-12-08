@@ -20,7 +20,7 @@ const parser = createFeedParser({
 const NEWS_TTL_MS = 5 * 60 * 1000; // 5 minutos
 
 function isDemo(): boolean {
-  return process.env.BANCADA_DEMO === "1";
+  return process.env.NODE_ENV !== "production" && process.env.BANCADA_DEMO === "1";
 }
 
 async function fetchFeed(sourceId: string): Promise<NewsItem[]> {
@@ -91,9 +91,7 @@ export async function getNews(opts?: {
     if (isDemo()) return demoNews();
     const results = await Promise.all(NEWS_SOURCES.map((s) => fetchFeed(s.id)));
     const merged = results.flat();
-    // Sem nenhuma fonte disponível (ex: sem rede), mostra demo em vez de vazio.
-    const items = merged.length > 0 ? merged : demoNews();
-    return dedupe(items).sort(
+    return dedupe(merged).sort(
       (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
     );
   });
