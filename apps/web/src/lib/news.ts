@@ -4,7 +4,7 @@
  * nunca bloqueia as restantes. Resultados normalizados, deduplicados e com
  * deteção automática de clubes para filtragem.
  */
-import { createFeedParser } from "./rss";
+import { cleanFeedText as clean, createFeedParser } from "./rss";
 import { NEWS_SOURCES, detectClubs, isFootballRelevant, type NewsItem } from "@bancada/core";
 import { cached } from "./cache";
 import { demoNews } from "./demo";
@@ -53,22 +53,6 @@ async function fetchFeed(sourceId: string): Promise<NewsItem[]> {
     // Fonte indisponível — falha silenciosa e isolada.
     return [];
   }
-}
-
-/** Remove wrappers CDATA, tags HTML e entidades comuns que alguns feeds trazem. */
-function clean(text: string): string {
-  return text
-    .replace(/<!\[CDATA\[/g, "")
-    .replace(/\]\]>/g, "")
-    // tokens internos de alguns feeds, ex: {TEAM_LINK|2240|Flamengo} → Flamengo
-    .replace(/\{[A-Z_]+\|[^|}]*\|([^}]*)\}/g, "$1")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#0?39;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 function extractImage(item: Record<string, unknown>): string | null {

@@ -5,11 +5,11 @@ export const palette = {
   pitchLight: "#57b389",
   live: "#dc2626",
   light: {
-    bg: "#f2f5f3",
+    bg: "#f4f3ee",
     card: "#ffffff",
     text: "#10241c",
-    subtext: "#737373",
-    border: "#e5e5e5",
+    subtext: "#526359",
+    border: "#d8ddd5",
     chip: "#e7e5e4",
   },
   dark: {
@@ -17,8 +17,8 @@ export const palette = {
     card: "#14231c",
     text: "#fafafa",
     subtext: "#a3a3a3",
-    border: "#262626",
-    chip: "#262626",
+    border: "#293c33",
+    chip: "#293c33",
   },
 };
 

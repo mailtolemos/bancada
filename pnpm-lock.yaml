@@ -82,6 +82,9 @@ importers:
       country-flag-icons:
         specifier: ^1.6.20
         version: 1.6.20
+      entities:
+        specifier: 2.2.0
+        version: 2.2.0
       geist:
         specifier: ^1.7.2
         version: 1.7.2(next@15.5.28(@types/node@22.20.1)(babel-plugin-react-compiler@1.0.0)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))

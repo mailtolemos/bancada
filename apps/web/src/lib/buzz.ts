@@ -9,7 +9,7 @@
  *
  * Tudo com falha isolada por fonte e cache generosa.
  */
-import { createFeedParser } from "./rss";
+import { cleanFeedText, createFeedParser } from "./rss";
 import {
   CLUBS,
   detectClubs,
@@ -62,7 +62,7 @@ async function fetchGoogleNews(query: string, idPrefix: string): Promise<NewsIte
       .filter((i) => i.title && i.link)
       .slice(0, 30)
       .map((i) => {
-        const { title, source } = splitGoogleTitle(i.title!);
+        const { title, source } = splitGoogleTitle(cleanFeedText(i.title!));
         return {
           id: `${idPrefix}:${i.guid ?? i.link}`,
           title,
@@ -136,7 +136,7 @@ async function fetchReddit(sub: string): Promise<NewsItem[]> {
       .slice(0, 20)
       .map((i) => ({
         id: `reddit:${sub}:${i.id ?? i.link}`,
-        title: i.title!.trim(),
+        title: cleanFeedText(i.title!),
         link: i.link!,
         source: `r/${sub}`,
         sourceId: `reddit-${sub}`,

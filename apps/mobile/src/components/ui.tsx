@@ -27,7 +27,8 @@ export function SectionTitle({ theme, children }: { theme: Theme; children: Reac
     <Text
       style={{
         color: theme.c.text,
-        fontSize: 17,
+        letterSpacing: -0.5,
+        fontSize: 20,
         fontWeight: "800",
         marginBottom: 8,
         marginTop: 18,

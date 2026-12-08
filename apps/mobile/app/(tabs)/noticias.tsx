@@ -35,7 +35,11 @@ export default function NewsScreen() {
             style={{
               backgroundColor: tab === t.id ? theme.c.text : theme.c.chip,
               borderRadius: 999,
-              paddingHorizontal: 12,
+              flex: 1,
+              alignItems: "center",
+              justifyContent: "center",
+              minHeight: 44,
+              paddingHorizontal: 4,
               paddingVertical: 7,
             }}
           >
@@ -56,7 +60,7 @@ export default function NewsScreen() {
           keyExtractor={(n) => n.id}
           onRefresh={refresh}
           refreshing={refreshing}
-          renderItem={({ item }) => <NewsRow item={item} theme={theme} />}
+          renderItem={({ item, index }) => <NewsRow featured={index === 0} item={item} theme={theme} />}
           ListEmptyComponent={
             <Text style={{ color: theme.c.subtext, textAlign: "center", marginTop: 24 }}>
               {dict.news.empty}
