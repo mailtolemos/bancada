@@ -204,7 +204,7 @@ export async function getMatchDetail(id: number, leagueId?: string): Promise<Mat
   const lg = league(leagueId);
   if (isDemo()) return demoMatchDetail(id);
 
-  const base = await cached<MatchDetail>(`match:${id}`, ttlFor(lg.id), () =>
+  const base = await cached<MatchDetail>(`match:${lg.id}:${id}`, TTL.live, () =>
     useFootballData(lg) ? fd.getMatch(lg, id) : espn.getMatchDetail(lg, id)
   ).catch(() => null);
   if (!base) return isDemo() ? demoMatchDetail(id) : null;

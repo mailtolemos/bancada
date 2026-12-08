@@ -121,6 +121,7 @@ export interface TeamLineup {
 }
 
 export interface MatchDetail extends Match {
+  commentary?: Array<{ sequence: number; clock: string; text: string }>;
   events: MatchEvent[];
   lineups: TeamLineup[] | null;
   /** Estatísticas de equipa (posse, remates, …) quando disponíveis */

@@ -90,6 +90,9 @@ export function MatchDetailView({
       </div>
 
       {/* Eventos */}
+      {!!match.commentary?.length && <section><h2 className="mb-3 text-base font-extrabold">{dict.match.events} · ESPN</h2>
+        <ol className="space-y-2">{match.commentary.slice(0,12).map(c => <li key={c.sequence} className="flex gap-3 text-sm"><strong className="min-w-10">{c.clock}</strong><span>{c.text}</span></li>)}</ol>
+      </section>}
       {match.events.length > 0 && (
         <section className="card px-4 py-4">
           <h2 className="mb-3 text-base font-extrabold">{dict.match.events}</h2>

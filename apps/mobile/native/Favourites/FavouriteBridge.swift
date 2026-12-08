@@ -7,6 +7,16 @@ import UserNotifications
 @objc(BancadaFavourites)
 class BancadaFavourites: NSObject {
   @objc static func requiresMainQueueSetup() -> Bool { false }
+  @objc func alertTeams(_ resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
+    resolve(FavouriteStore.alertTeams)
+  }
+  @objc func selectAlertTeam(_ team: NSNumber, enabled: Bool, resolver resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
+    var selected = Set(FavouriteStore.alertTeams)
+    if enabled { selected.insert(team.intValue) } else { selected.remove(team.intValue) }
+    FavouriteStore.defaults?.set(Array(selected), forKey: "alertTeams")
+    Task { @MainActor in FavouritePush.refresh() }
+    resolve(Array(selected))
+  }
   @objc func favourites(_ resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
     resolve(FavouriteStore.clubs)
   }
@@ -28,6 +38,7 @@ class BancadaFavourites: NSObject {
       resolve(false)
       return
     }
+    if FavouriteStore.defaults?.object(forKey:"alertTeams") == nil { FavouriteStore.defaults?.set(FavouriteStore.alertTeams, forKey:"alertTeams") }
     center.requestAuthorization(options: [.alert,.sound]) { granted, error in
       if let error { reject("permission",error.localizedDescription,error); return }
       FavouriteStore.defaults?.set(granted, forKey: "reminders")
@@ -67,7 +78,7 @@ enum FavouritePush {
         pending = false
         guard let token = UserDefaults.standard.string(forKey: "applePushToken") else { return }
         let enabled = FavouriteStore.defaults?.bool(forKey: "reminders") == true
-        let clubs = enabled ? FavouriteStore.clubs : []
+        let clubs = enabled ? FavouriteStore.alertTeams : []
         var req = URLRequest(url: URL(string: "https://www.bancada.live/api/push/ios")!)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")

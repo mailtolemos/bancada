@@ -1,3 +1,4 @@
+import { TeamAlert } from "@/components/TeamAlert";
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { LIVE_STATUSES, type MatchDetail, type MatchEvent } from "@bancada/core";
@@ -97,6 +98,10 @@ export default function MatchScreen() {
         )}
       </Card>
 
+      <TeamAlert team={match.home} /><TeamAlert team={match.away} />
+      {!!match.commentary?.length && <><SectionTitle theme={theme}>{dict.match.events} · ESPN</SectionTitle>
+        <Card theme={theme} style={{padding:14,gap:12}}>{match.commentary.slice(0,12).map(c =>
+          <Text key={c.sequence} style={{color:theme.c.text}}><Text style={{fontWeight:"800"}}>{c.clock}  </Text>{c.text}</Text>)}</Card></>}
       {/* Eventos */}
       {match.events.length > 0 && (
         <>

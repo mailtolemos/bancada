@@ -457,6 +457,9 @@ export async function getMatchDetail(league: League, id: number): Promise<MatchD
     venue: data.gameInfo?.venue?.fullName ?? base.venue,
     referee: data.gameInfo?.officials?.[0]?.displayName ?? null,
     events,
+    commentary: (data.commentary ?? []).filter(c => c.text && Number.isFinite(c.sequence))
+      .map(c => ({ sequence: c.sequence, clock: c.time?.displayValue ?? "", text: c.text }))
+      .sort((a,b) => b.sequence - a.sequence),
     lineups,
     stats,
     richness: lineups || events.length ? "full" : "basic",
@@ -464,6 +467,7 @@ export async function getMatchDetail(league: League, id: number): Promise<MatchD
 }
 
 interface EspnSummary {
+  commentary?: Array<{sequence: number; time?: {displayValue?: string}; text: string}>;
   header?: {
     competitions?: Array<EspnCompetition & { date?: string; status?: EspnStatus }>;
   };
