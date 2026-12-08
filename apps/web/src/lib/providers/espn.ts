@@ -148,12 +148,29 @@ function slugs(league: League): string[] {
   return [slug(league), ...(league.espnExtraSlugs ?? [])];
 }
 
+async function scoreboardRange(competition: string, from: string, to: string) {
+  const requests: Promise<{ events: EspnEvent[] }>[] = [];
+  const month = new Date(Date.UTC(Number(from.slice(0, 4)), Number(from.slice(4, 6)) - 1, 1));
+  while (true) {
+    const key = month.toISOString().slice(0, 7).replace("-", "");
+    if (key > to.slice(0, 6)) break;
+    requests.push(espn<{ events: EspnEvent[] }>(`${BASE}/${competition}/scoreboard?dates=${key}&limit=1000`));
+    month.setUTCMonth(month.getUTCMonth() + 1);
+  }
+  const pages = await Promise.all(requests);
+  return { events: pages.flatMap(page => page.events).filter(event => {
+    const day = event.date.slice(0, 10).replace(/-/g, "");
+    return day >= from && day <= to;
+  }) };
+}
+
 export async function getMatches(league: League): Promise<Match[]> {
-  const range = `${ymd(-7)}-${ymd(10)}`;
+  const from = ymd(-7);
+  const to = ymd(10);
   const [main, ...extras] = await Promise.all([
-    espn<{ events: EspnEvent[] }>(`${BASE}/${slug(league)}/scoreboard?dates=${range}`),
+    scoreboardRange(slug(league), from, to),
     ...(league.espnExtraSlugs ?? []).map((s) =>
-      espn<{ events: EspnEvent[] }>(`${BASE}/${s}/scoreboard?dates=${range}`).catch(() => ({
+      scoreboardRange(s, from, to).catch(() => ({
         events: [] as EspnEvent[],
       }))
     ),
@@ -251,9 +268,7 @@ export async function getSeasonYear(league: League): Promise<number | null> {
 async function seasonForm(league: League): Promise<Map<number, string>> {
   const start = `${seasonYear()}0701`;
   const today = ymd(0);
-  const data = await espn<{
-    events: Array<{ id: string; date: string; status: EspnStatus; competitions: EspnCompetition[] }>;
-  }>(`${BASE}/${slug(league)}/scoreboard?dates=${start}-${today}`);
+  const data = await scoreboardRange(slug(league), start, today);
 
   const results = (data.events ?? [])
     .map((e) => toMatch(e, league.id))
@@ -289,7 +304,7 @@ export async function getSeasonFixtures(league: League): Promise<Match[]> {
   const chunks = await Promise.all(
     slugs(league).flatMap((s) =>
       windows.map(([from, to]) =>
-        espn<{ events: EspnEvent[] }>(`${BASE}/${s}/scoreboard?dates=${from}-${to}`)
+        scoreboardRange(s, from, to)
           .then((d) => d.events ?? [])
           .catch(() => [] as EspnEvent[])
       )
