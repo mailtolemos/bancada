@@ -1,3 +1,5 @@
+import { kvGet } from "@/lib/kv";
+import type { Match } from "@bancada/core";
 import { activeLeagues } from "@bancada/core";
 import { after, NextRequest, NextResponse } from "next/server";
 import { getLiveMatches, getMatches, getTeamMatches, isDemo } from "@/lib/data";
@@ -22,6 +24,12 @@ export async function GET(req: NextRequest) {
       matches = (await Promise.all(activeLeagues().map(l => getMatches(l.id).catch(() => [])))).flat();
     } else {
       matches = liveOnly ? await getLiveMatches(league) : await getMatches(league);
+    }
+    if (league==="all" && !teamId && req.nextUrl.searchParams.get("widget")==="1") {
+      const latest=JSON.parse(await kvGet("widget:results") ?? "[]") as Pick<Match,"id"|"status"|"score"|"minute">[];
+      const results=new Map(latest.map(item=>[item.id,item]));
+      const fixtures=matches.map(m=>({...m,...results.get(m.id)}));
+      return NextResponse.json({matches:fixtures,demo:isDemo()},{headers:{"Cache-Control":"no-store"}});
     }
     return NextResponse.json(
       { matches, demo: isDemo() },

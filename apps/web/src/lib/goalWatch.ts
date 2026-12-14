@@ -11,7 +11,7 @@
 import { activeLeagues, clubMetaForTeamName, LIVE_STATUSES, type Match } from "@bancada/core";
 import { kvGet, kvLock, kvSet } from "./kv";
 import { pushConfigured, sendToClub, type PushPayload } from "./push";
-import { appleConfigured, sendApple } from "./applePush";
+import { appleConfigured, sendApple, sendWidgetUpdates } from "./applePush";
 import { getMatchDetail, getMatches } from "./data";
 
 interface Snapshot {
@@ -37,6 +37,16 @@ export interface GoalEvent {
 const PREMATCH_MS = 40 * 60 * 1000;
 
 /** Puro e testável: diferenças entre snapshot anterior e jogos atuais. */
+export function changedScores(prev:Snapshot, matches:Match[]) {
+  return matches.filter(m=>{
+    const before=prev[m.id];
+    const live=LIVE_STATUSES.includes(m.status);
+    if (!before) return live;
+    if (!live && m.status!=="FINISHED" && !LIVE_STATUSES.includes(before.status as Match["status"])) return false;
+    return before.status!==m.status || before.h!==m.score.home || before.a!==m.score.away;
+  });
+}
+
 export function detectEvents(prev: Snapshot, matches: Match[], now = Date.now()): GoalEvent[] {
   const events: GoalEvent[] = [];
   for (const m of matches) {
@@ -148,7 +158,7 @@ export async function runGoalWatch(force = false): Promise<{ events: number; sen
   if (!(await kvLock(LOCK_KEY, force ? 45 : 30))) return { events: 0, sent: 0 };
 
   const lists = await Promise.all(
-    activeLeagues().map((l) => getMatches(l.id).catch(() => [] as Match[]))
+    activeLeagues().map((l) => getMatches(l.id,true).catch(() => [] as Match[]))
   );
   const matches = lists.flat();
   if (!matches.length) return { events: 0, sent: 0 };
@@ -177,6 +187,14 @@ export async function runGoalWatch(force = false): Promise<{ events: number; sen
   // Guarda o snapshot novo antes de enviar (evita duplicados em corridas).
   await kvSet(SNAP_KEY, JSON.stringify(toSnapshot(matches, prev, events)), 24 * 3600);
 
+  const changed=changedScores(prev,matches);
+  const widgets=(changed.length || matches.some(m=>LIVE_STATUSES.includes(m.status))) && appleConfigured() ? (async()=>{
+    // Make the triggering scores visible to other server instances before APNs delivery.
+    await kvSet("widget:results",JSON.stringify(matches.filter(m=>LIVE_STATUSES.includes(m.status) || m.status==="FINISHED")
+      .map(({id,status,minute,score})=>({id,status,minute,score}))),120);
+    const clubs=new Set(changed.flatMap(m=>[m.home.id,m.away.id]));
+    await sendWidgetUpdates([...clubs]);
+  })().catch(()=>console.warn("Widget refresh failed")) : undefined;
   let sent = 0;
   for (const event of events) {
     const payload = payloadFor(event);
@@ -189,6 +207,7 @@ export async function runGoalWatch(force = false): Promise<{ events: number; sen
     ]);
     sent += results.reduce((sum, result) => sum + (result.status === "fulfilled" ? result.value : 0), 0);
   }
+  await widgets;
   return { events: events.length, sent };
 }
 

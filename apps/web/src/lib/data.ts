@@ -84,9 +84,13 @@ export function hasLiveHint(leagueId: string): boolean {
 }
 
 /** Janela relevante: 7 dias para trás e 10 para a frente. */
-export async function getMatches(leagueId?: string): Promise<Match[]> {
+export async function getMatches(leagueId?: string, forWatcher=false): Promise<Match[]> {
   const lg = league(leagueId);
   if (isDemo()) return demoMatches();
+  // A stale score from another server instance can undo a correction or repeat an alert.
+  if (forWatcher) return useFootballData(lg)
+    ? fd.getMatches(lg, { dateFrom:dateStr(-7), dateTo:dateStr(10) })
+    : espn.getMatches(lg);
   const matches = await cached<Match[]>(
     `matches:${lg.id}`,
     ttlFor(lg.id),

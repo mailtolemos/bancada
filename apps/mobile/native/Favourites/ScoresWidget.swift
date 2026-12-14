@@ -62,7 +62,7 @@ struct NextGames: AppIntent {
 }
 
 private func capacity(_ family: WidgetFamily) -> Int {
-  family == .systemSmall ? 1 : family == .systemLarge ? 8 : 3
+  family == .systemSmall || family == .accessoryRectangular ? 1 : family == .systemLarge ? 8 : 3
 }
 
 // WidgetKit renders snapshots offline. Resolve just this page's crests before handing it the entry.
@@ -100,7 +100,15 @@ private struct Provider: TimelineProvider {
   }
   func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
     Task {
-      let entry = await load(context.family)
+      if #available(iOS 26.0, *) {
+        async let sync: Void = ScoreSubscription.synchronize()
+        let entry = await load(context.family)
+        await sync
+        schedule(entry, completion)
+      } else { schedule(await load(context.family), completion) }
+    }
+  }
+  private func schedule(_ entry: Entry, _ completion: @escaping (Timeline<Entry>) -> Void) {
       let calendar = Calendar.current
       let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: entry.date))!
       let refresh = entry.date.addingTimeInterval(entry.fixtures.contains { $0.game.live } ? 300 : 900)
@@ -110,7 +118,6 @@ private struct Provider: TimelineProvider {
         entries.append(Entry(date: midnight, fixtures: [], message: tr("A atualizar…","Updating…","Actualisation…"), today: true))
       }
       completion(Timeline(entries: entries, policy: .after(min(refresh, next, midnight))))
-    }
   }
   private func load(_ family: WidgetFamily) async -> Entry {
     let clubs = Set(FavouriteStore.clubs)
@@ -118,7 +125,7 @@ private struct Provider: TimelineProvider {
     func empty(_ message: String) -> Entry { Entry(date: now, fixtures: [], message: message, today: today) }
     if !today && clubs.isEmpty { return empty(tr("Escolhe clubes na app.","Choose clubs in the app.","Choisissez vos clubs dans l’app.")) }
     do {
-      let (data, response) = try await URLSession.shared.data(from: URL(string:"https://www.bancada.live/api/matches?league=all")!)
+      let (data, response) = try await URLSession.shared.data(from: URL(string:"https://www.bancada.live/api/matches?league=all&widget=1")!)
       guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
       let feed = try JSONDecoder().decode(Feed.self, from: data)
       let parser = ISO8601DateFormatter()
@@ -140,7 +147,7 @@ private struct Provider: TimelineProvider {
         tr("Sem jogos próximos.","No matches in this period.","Aucun match sur cette période.")
       let size=capacity(family)
       let pages=max(1,(fixtures.count+size-1)/size)
-      let page=(FavouriteStore.defaults?.integer(forKey:today ? "todayPage-\(size)" : "clubsPage-\(size)") ?? 0) % pages
+      let page=family == .accessoryRectangular ? 0 : (FavouriteStore.defaults?.integer(forKey:today ? "todayPage-\(size)" : "clubsPage-\(size)") ?? 0) % pages
       let badges=await loadBadges(fixtures.dropFirst(page*size).prefix(size))
       return Entry(date: now, fixtures: fixtures, message: message, today: today, page:page, badges:badges)
     } catch { return empty(tr("Resultados indisponíveis.","Scores unavailable.","Résultats indisponibles.")) }
@@ -252,27 +259,98 @@ private struct ScoresView: View {
   }
 }
 
+@available(iOS 26.0, *)
+private struct ScorePushHandler: WidgetPushHandler {
+  func pushTokenDidChange(_ pushInfo: WidgetPushInfo, widgets: [WidgetInfo]) {
+    let kinds = Set(widgets.map(\.kind))
+    Task { await ScoreSubscription.register(pushInfo.token, kinds:kinds) }
+  }
+}
+
+private struct LockScores: View {
+  let entry: Entry
+
+  private func team(_ club:Team) -> some View {
+    HStack(spacing:4) {
+      if let badge = entry.badges[club.id] {
+        Image(uiImage:badge).resizable().scaledToFit().frame(width:17,height:17)
+      }
+      Text(club.shortName).lineLimit(1).minimumScaleFactor(0.7)
+    }
+  }
+
+  var body: some View {
+    VStack(alignment:.leading,spacing:1) {
+      if let row = entry.fixtures.first {
+        let g = row.game
+        HStack(spacing:3) {
+          Image(systemName:entry.today ? "soccerball" : "star.fill")
+          if g.upcoming {
+            if !Calendar.current.isDate(row.kickOff,inSameDayAs:entry.date) {
+              Text(row.kickOff,format:.dateTime.day().month(.abbreviated))
+            } else { Text(tr("Hoje","Today","Aujourd’hui")) }
+            Spacer(minLength:2)
+            Text(row.kickOff,style:.time)
+          } else {
+            Text(g.phase)
+            Spacer()
+            Image(systemName:"arrow.clockwise")
+            Text(entry.date,style:.time)
+          }
+        }.font(.system(size:10,weight:.bold)).widgetAccentable()
+        HStack { team(g.home); Spacer(minLength:2); Text(g.score.home.map(String.init) ?? "–").bold() }
+        HStack { team(g.away); Spacer(minLength:2); Text(g.score.away.map(String.init) ?? "–").bold() }
+      } else {
+        Text("bancada.").bold()
+        Text(entry.message).font(.caption2).lineLimit(2)
+      }
+    }.font(.system(size:13,weight:.semibold,design:.rounded)).monospacedDigit()
+      .environment(\.locale,Locale(identifier:tr("pt_PT","en_GB","fr_FR")))
+      .containerBackground(for:.widget) { Color.clear }
+  }
+}
+
+private struct WidgetSurface: View {
+  @Environment(\.widgetFamily) private var family
+  let entry:Entry
+  var body: some View {
+    if family == .accessoryRectangular { LockScores(entry:entry) }
+    else { ScoresView(entry:entry) }
+  }
+}
+
 private struct TodayWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "BancadaToday", provider: Provider(today:true)) { ScoresView(entry:$0) }
+
+    StaticConfiguration(kind: "BancadaToday", provider: Provider(today:true)) { WidgetSurface(entry:$0) }
       .configurationDisplayName(Text(tr("Jogos de hoje","Today’s matches","Matchs du jour")))
       .description(Text(tr("Jogos e resultados de hoje.","Today’s fixtures and scores.","Les matchs et résultats du jour.")))
-      .supportedFamilies([.systemSmall,.systemMedium,.systemLarge])
+      .supportedFamilies([.systemSmall,.systemMedium,.systemLarge,.accessoryRectangular])
   }
 }
 
 private struct FavouritesWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "BancadaScores", provider: Provider(today:false)) { ScoresView(entry:$0) }
+
+    StaticConfiguration(kind: "BancadaScores", provider: Provider(today:false)) { WidgetSurface(entry:$0) }
       .configurationDisplayName(Text(tr("Favoritos","Favourites","Favoris")))
       .description(Text(tr("Resultados dos teus clubes.","Your clubs’ scores.","Les résultats de vos clubs.")))
-      .supportedFamilies([.systemSmall,.systemMedium,.systemLarge])
+      .supportedFamilies([.systemSmall,.systemMedium,.systemLarge,.accessoryRectangular])
   }
+}
+
+@available(iOS 26.0, *)
+private struct Pushed<Base: Widget>: Widget {
+  let base = Base()
+  var body: some WidgetConfiguration { base.body.pushHandler(ScorePushHandler.self) }
 }
 
 @main struct BancadaWidgets: WidgetBundle {
   var body: some Widget {
-    TodayWidget()
-    FavouritesWidget()
+    if #available(iOS 26.0, *) {
+      return WidgetBundleBuilder.buildBlock(Pushed<TodayWidget>(), Pushed<FavouritesWidget>())
+    } else {
+      return WidgetBundleBuilder.buildBlock(TodayWidget(), FavouritesWidget())
+    }
   }
 }

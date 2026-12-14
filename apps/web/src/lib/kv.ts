@@ -124,3 +124,32 @@ export async function replaceAppleClubs(token: string, clubs: number[], language
     return 1`;
   await redis(["EVAL", script, 2, "ios:device:" + token, "ios:language:" + token, token, language, ...clubs]);
 }
+
+// Separate namespace from alert devices. Renewed by the app and widget timelines.
+export async function replaceWidgetTopics(token: string, today: boolean, clubs: number[]) {
+  const script = `local old = redis.call('SMEMBERS',KEYS[1])
+    for _,id in ipairs(old) do redis.call('ZREM','widget:topic:'..id,ARGV[1]) end
+    redis.call('DEL',KEYS[1])
+    for i=3,#ARGV do
+      local topic='widget:topic:'..ARGV[i]
+      redis.call('SADD',KEYS[1],ARGV[i])
+      redis.call('ZADD',topic,ARGV[2],ARGV[1])
+      redis.call('EXPIRE',topic,2678400)
+    end
+    redis.call('EXPIRE',KEYS[1],2678400)
+    return 1`;
+  await redis(["EVAL",script,1,"widget:device:"+token,token,Date.now(),...(today?["today"]:[]),...clubs]);
+}
+
+export async function widgetRecipients(clubs: number[]) {
+  const script = `local devices={}
+    for _,topic in ipairs(KEYS) do
+      redis.call('ZREMRANGEBYSCORE',topic,'-inf',ARGV[1])
+      for _,t in ipairs(redis.call('ZRANGE',topic,0,-1)) do devices[t]=true end
+    end
+    local result={}
+    for t,_ in pairs(devices) do table.insert(result,t) end
+    return result`;
+  const keys=["today",...clubs].map(id=>"widget:topic:"+id);
+  return await redis(["EVAL",script,keys.length,...keys,Date.now()-30*86400000]) as string[];
+}

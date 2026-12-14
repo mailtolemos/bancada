@@ -37,6 +37,7 @@ class BancadaFavourites: NSObject {
     var clubs = Set(FavouriteStore.clubs)
     if enabled { clubs.insert(team.intValue) } else { clubs.remove(team.intValue) }
     defaults.set(Array(clubs).sorted(), forKey: "clubs")
+    ScoreSubscription.refresh()
     WidgetCenter.shared.reloadAllTimelines()
     resolve(Array(clubs))
   }
@@ -71,7 +72,7 @@ class BancadaFavourites: NSObject {
     Task { @MainActor in FavouritePush.refresh() }
   }
 
-  @objc func refreshPush() { Task { @MainActor in FavouritePush.refresh() } }
+  @objc func refreshPush() { ScoreSubscription.refresh(); Task { @MainActor in FavouritePush.refresh() } }
 }
 
 final class MatchNotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
