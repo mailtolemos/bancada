@@ -41,6 +41,10 @@ check("dois golos", ev.length === 2);
 ev = detectEvents({ "1": { h: null, a: null, status: "TIMED" } }, [base]);
 check("apito inicial", ev.some((e) => e.kind === "kickoff"));
 
+check("golo antes da primeira leitura ao vivo", ev.some(e => e.kind === "goal"));
+check("sem alerta retroativo", detectEvents({ "1": { h: null, a: null, status: "TIMED" } },
+  [{ ...base, status: "FINISHED" }]).length === 0);
+
 // 5. Final: IN_PLAY → FINISHED
 ev = detectEvents({ "1": { h: 1, a: 0, status: "IN_PLAY" } }, [
   { ...base, status: "FINISHED" },

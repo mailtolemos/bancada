@@ -1,4 +1,5 @@
 import Expo
+import UserNotifications
 import React
 import ReactAppDependencyProvider
 
@@ -25,7 +26,9 @@ public class AppDelegate: ExpoAppDelegate {
 
 
 
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    let launched = super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    UNUserNotificationCenter.current().delegate = MatchNotificationDelegate.shared
+    return launched
   }
 
   public override func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {

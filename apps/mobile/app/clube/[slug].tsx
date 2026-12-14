@@ -13,7 +13,7 @@ import { MatchRow } from "@/components/MatchRow";
 import { NewsRow } from "@/components/NewsRow";
 
 export default function ClubScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, teamId } = useLocalSearchParams<{ slug: string; teamId?: string }>();
   const theme = useTheme();
   const dict = useDict();
 
@@ -28,18 +28,19 @@ export default function ClubScreen() {
   const communityQ = usePolling(() => api.community(slug), undefined, slug);
 
   const row = useMemo(
-    () => (standingsQ.data ?? []).find((r) => clubMetaForTeamName(r.team.name).slug === slug),
-    [standingsQ.data, slug]
+    () => (standingsQ.data ?? []).find((r) => teamId ? r.team.id === Number(teamId) : clubMetaForTeamName(r.team.name).slug === slug),
+    [standingsQ.data, slug, teamId]
   );
-  const meta = getClub(slug!) ?? (row ? clubMetaForTeamName(row.team.name) : undefined);
+  const team = row?.team ?? matchesQ.data?.flatMap(m => [m.home, m.away]).find(t => t.id === Number(teamId));
+  const meta = getClub(slug!) ?? (team ? clubMetaForTeamName(team.name) : undefined);
 
-  if (standingsQ.loading) {
+  if (!team && (standingsQ.loading || matchesQ.loading)) {
     return <ActivityIndicator color={theme.pitch} style={{ marginTop: 48 }} />;
   }
 
-  if (!row || !meta) return <Pressable accessibilityRole="button" onPress={standingsQ.refresh} style={{padding:24}}><Text style={{color:theme.pitch}}>{dict.common.error} ↻</Text></Pressable>;
+  if (!team || !meta) return <Pressable accessibilityRole="button" onPress={standingsQ.refresh} style={{padding:24}}><Text style={{color:theme.pitch}}>{dict.common.error} ↻</Text></Pressable>;
 
-  const team = row.team;
+
   const clubMatches = (matchesQ.data ?? []).filter(
     (m) => m.home.id === team.id || m.away.id === team.id
   );
@@ -86,12 +87,12 @@ export default function ClubScreen() {
               {[meta.city, meta.stadium].filter(Boolean).join(" · ")}
             </Text>
           </View>
-          <View style={{ alignItems: "center" }}>
+          {row && <View style={{ alignItems: "center" }}>
             <Text style={{ color: theme.c.text, fontWeight: "900", fontSize: 22 }}>{row.position}º</Text>
             <Text style={{ color: theme.c.subtext, fontSize: 11 }}>
               {row.points} {dict.standings.points.toLowerCase()}
             </Text>
-          </View>
+          </View>}
         </View>
         {favourites && <View style={{ paddingHorizontal: 14, gap: 8, paddingBottom: 8 }}>
           <Pressable accessibilityRole="button" onPress={async () => {

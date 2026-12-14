@@ -7,6 +7,7 @@ export const favourites = NativeModules.BancadaFavourites as {
   setFavourite(team: number, enabled: boolean): Promise<number[]>;
   reminders(enabled: boolean): Promise<boolean>;
   reminderStatus(): Promise<boolean>;
+  testPush(): Promise<boolean>;
   refreshPush(): void;
 } | undefined;
 

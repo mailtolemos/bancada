@@ -6,5 +6,6 @@ RCT_EXTERN_METHOD(reminders:(BOOL)enabled resolver:(RCTPromiseResolveBlock)resol
 RCT_EXTERN_METHOD(reminderStatus:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(alertTeams:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(selectAlertTeam:(nonnull NSNumber *)team enabled:(BOOL)enabled resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(testPush:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(refreshPush)
 @end

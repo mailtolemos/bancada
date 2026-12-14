@@ -74,7 +74,9 @@ export function detectEvents(prev: Snapshot, matches: Match[], now = Date.now())
 
 function toSnapshot(matches: Match[], prev: Snapshot = {}, events: GoalEvent[] = []): Snapshot {
   const notified = new Set(events.filter((e) => e.kind === "prematch").map((e) => e.match.id));
-  const snap: Snapshot = Object.fromEntries(Object.entries(prev).filter(([, m]) => m.status !== "FINISHED"));
+  const snap: Snapshot = Object.fromEntries(Object.entries(prev).filter(([, m]) =>
+    LIVE_STATUSES.includes(m.status as Match["status"]) || m.p
+  ));
   for (const m of matches) {
     const key = String(m.id);
     snap[key] = { h: m.score.home, a: m.score.away, status: m.status };
@@ -152,6 +154,7 @@ export async function runGoalWatch(force = false): Promise<{ events: number; sen
   const prevRaw = await kvGet(SNAP_KEY);
   const prev: Snapshot = prevRaw ? (JSON.parse(prevRaw) as Snapshot) : {};
   const events = detectEvents(prev, matches);
+  console.info("Match watch fixtures", matches.length, "live", matches.filter(m => LIVE_STATUSES.includes(m.status)).length);
 
   const watched = matches.filter(m => LIVE_STATUSES.includes(m.status) || (m.status === "FINISHED" && prev[String(m.id)]?.status !== "FINISHED" && prev[String(m.id)]));
   await Promise.all(watched.map(async match => {

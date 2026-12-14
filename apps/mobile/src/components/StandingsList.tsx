@@ -4,16 +4,6 @@ import { clubMetaForTeamName, type Dictionary, type StandingRow } from "@bancada
 import type { Theme } from "@/lib/theme";
 import { Card, Crest } from "./ui";
 
-function zoneColor(pos: number, total: number): string | null {
-  if (pos <= 2) return "#2563eb";
-  if (pos === 3) return "#60a5fa";
-  if (pos === 4) return "#f97316";
-  if (pos === 5) return "#10b981";
-  if (pos === total - 2) return "#f59e0b";
-  if (pos > total - 2) return "#dc2626";
-  return null;
-}
-
 export function StandingsList({
   standings,
   theme,
@@ -28,7 +18,7 @@ export function StandingsList({
   compact?: boolean;
 }) {
   const router = useRouter();
-  const total = standings.length;
+
   return (
     <Card theme={theme} style={{ overflow: "hidden" }}>
       <View
@@ -57,7 +47,7 @@ export function StandingsList({
         </Text>
       </View>
       {standings.map((row) => {
-        const zone = zoneColor(row.position, total);
+
         const slug = clubMetaForTeamName(row.team.name).slug;
         const content = (
           <View
@@ -65,9 +55,9 @@ export function StandingsList({
               flexDirection: "row",
               alignItems: "center",
               paddingHorizontal: 12,
-              paddingVertical: 9,
+              paddingVertical: 13,
               borderLeftWidth: 3,
-              borderLeftColor: zone ?? "transparent",
+              borderLeftColor: row.position === 1 ? theme.pitch : "transparent",
               borderBottomWidth: 1,
               borderBottomColor: theme.c.border,
             }}
@@ -76,8 +66,8 @@ export function StandingsList({
               {row.position}
             </Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-              <Crest team={row.team} size={20} />
-              <Text style={{ color: theme.c.text, fontWeight: "600", fontSize: 13 }} numberOfLines={1}>
+              <Crest team={row.team} size={24} />
+              <Text style={{ color: theme.c.text, flex:1, fontWeight: "700", fontSize: 14 }} numberOfLines={1}>
                 {row.team.shortName}
               </Text>
             </View>

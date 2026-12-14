@@ -26,7 +26,13 @@ export async function GET(req: NextRequest) {
 
   const run = () =>
     Promise.all([
-      runGoalWatch(true).catch(() => ({ events: 0, sent: 0 })),
+      runGoalWatch(true).then(result => {
+        console.info("Match watch completed", result);
+        return result;
+      }).catch(error => {
+        console.error("Match watch failed", error instanceof Error ? error.name : "unknown");
+        throw error;
+      }),
       runNewsWatch().catch(() => ({ events: 0, sent: 0 })),
     ]);
 

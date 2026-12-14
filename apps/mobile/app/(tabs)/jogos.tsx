@@ -1,60 +1,65 @@
-import { useMemo, useState } from "react";
-import { ActivityIndicator, RefreshControl, ScrollView, Text } from "react-native";
-import { DEFAULT_LEAGUE, LIVE_STATUSES } from "@bancada/core";
+import { useRef, useState } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { activeLeagues, LIVE_STATUSES } from "@bancada/core";
 import { api } from "@/lib/api";
-import { useTheme } from "@/lib/theme";
+import { useTheme, ink, lime } from "@/lib/theme";
 import { useDict } from "@/lib/i18n";
 import { usePolling } from "@/lib/usePolling";
 import { MatchRow } from "@/components/MatchRow";
-import { LeagueChips } from "@/components/LeagueChips";
 import { SectionTitle } from "@/components/ui";
 
 export default function MatchesScreen() {
   const theme = useTheme();
   const dict = useDict();
-  const [league, setLeague] = useState<string>(DEFAULT_LEAGUE);
-  const { data, loading, refreshing, refresh } = usePolling(() => api.matches(league), 30_000, league);
-
-  const matches = useMemo(() => data ?? [], [data]);
-  const live = matches.filter((m) => LIVE_STATUSES.includes(m.status));
-  const upcoming = matches
-    .filter((m) => (m.status === "TIMED" || m.status === "SCHEDULED") && new Date(m.utcDate).getTime() > Date.now() - 2 * 3600_000)
-    .sort((a, b) => a.utcDate.localeCompare(b.utcDate));
-  const finished = matches
-    .filter((m) => m.status === "FINISHED")
-    .sort((a, b) => b.utcDate.localeCompare(a.utcDate));
-
-  return (
-    <ScrollView
-      style={{ backgroundColor: theme.c.bg }}
-      contentContainerStyle={{ padding: 14, paddingBottom: 40 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.pitch} />}
-    >
-      <LeagueChips current={league} onChange={setLeague} theme={theme} />
-      {loading ? (
-        <ActivityIndicator color={theme.pitch} style={{ marginVertical: 32 }} />
-      ) : (
-        <>
-          {live.length > 0 && (
-            <>
-              <SectionTitle theme={theme}>{dict.home.liveNow}</SectionTitle>
-              {live.map((m) => (
-                <MatchRow key={m.id} match={m} theme={theme} dict={dict} />
-              ))}
-            </>
-          )}
-          <SectionTitle theme={theme}>{dict.home.upcoming}</SectionTitle>
-          {upcoming.length ? (
-            upcoming.map((m) => <MatchRow key={m.id} match={m} theme={theme} dict={dict} showDay />)
-          ) : (
-            <Text style={{ color: theme.c.subtext }}>{dict.home.noLive}</Text>
-          )}
-          <SectionTitle theme={theme}>{dict.home.recent}</SectionTitle>
-          {finished.map((m) => (
-            <MatchRow key={m.id} match={m} theme={theme} dict={dict} showDay />
-          ))}
-        </>
-      )}
+  const [offset, setOffset] = useState(0);
+  const [live, setLive] = useState(false);
+  const [league, setLeague] = useState("");
+  const { data, loading, refreshing, refresh } = usePolling(() => api.matches("all"), 20000);
+  const days = Array.from({length:18}, (_, i) => {
+    const date = new Date();
+    date.setDate(date.getDate() + i - 7);
+    return date;
+  });
+  const dateRail = useRef<ScrollView>(null);
+  const selected = days[offset + 7];
+  const matches = (data ?? []).filter(match => live ? LIVE_STATUSES.includes(match.status)
+    : new Date(match.utcDate).toDateString() === selected.toDateString());
+  const leagues = activeLeagues().filter(l => matches.some(m => m.leagueId === l.id));
+  const groups = leagues.filter(l => !league || league === l.id);
+  function choose(day: number, liveOnly = false) {
+    setOffset(day);
+    setLive(liveOnly);
+    setLeague("");
+  }
+  return <View style={{ flex:1 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}} ref={dateRail} onLayout={event => dateRail.current?.scrollTo({x: Math.max(0, 508-event.nativeEvent.layout.width/2), animated:false})}
+      contentContainerStyle={{paddingHorizontal:16,gap:6,paddingVertical:10}}>
+      {days.map((day,i) => {
+        const chosen = !live && i === offset+7;
+        return <Pressable key={i} accessibilityRole="button" accessibilityState={{selected:chosen}} onPress={() => choose(i-7)}
+          style={{width:60,borderRadius:17,alignItems:"center",paddingVertical:11,gap:4,backgroundColor:chosen ? lime : theme.c.card}}>
+          <Text style={{fontWeight:"700",fontSize:12,color:chosen ? ink : theme.c.subtext}}>{i === 7 ? "Hoje" : day.toLocaleDateString("pt-PT",{weekday:"short"})}</Text>
+          <Text style={{fontWeight:"900",fontSize:21,color:chosen ? ink : theme.c.text}}>{day.getDate()}</Text>
+        </Pressable>;
+      })}
     </ScrollView>
-  );
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}} contentContainerStyle={{paddingHorizontal:16,gap:16}}>
+      <Pressable onPress={() => choose(offset,!live)} style={{paddingVertical:14}}>
+        <Text style={{color:theme.live,fontWeight:"900"}}>{live ? "✓ " : "● "}{dict.match.live}</Text>
+      </Pressable>
+      {[{id:"",shortName:"Todas"}, ...leagues].map(l => <Pressable key={l.id} onPress={() => setLeague(l.id)} style={{paddingVertical:14}}>
+        <Text style={{color:league === l.id ? theme.pitch : theme.c.subtext,fontWeight:"800"}}>{l.shortName}</Text>
+      </Pressable>)}
+    </ScrollView>
+    <ScrollView key={String(offset)+league+live} contentContainerStyle={{paddingHorizontal:16,paddingBottom:40}}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.pitch}/>}>
+      {loading ? <ActivityIndicator color={theme.pitch}/> : !data ? <Text style={{color:theme.pitch}} onPress={refresh}>{dict.common.error} ↻</Text>
+        : !groups.length ? <Text style={{color:theme.c.subtext,textAlign:"center",padding:24}}>{live ? dict.home.noLive : "Sem jogos nesta data."}</Text>
+        : groups.map(l => <View key={l.id}>
+          <SectionTitle theme={theme}>{l.shortName}</SectionTitle>
+          {matches.filter(m => m.leagueId === l.id).sort((a,b) => a.utcDate.localeCompare(b.utcDate))
+            .map(m => <MatchRow key={m.id} match={m} theme={theme} dict={dict} />)}
+        </View>)}
+    </ScrollView>
+  </View>;
 }

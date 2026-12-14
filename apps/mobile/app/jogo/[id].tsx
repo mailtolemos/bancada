@@ -1,13 +1,14 @@
+import { Scoreboard } from "@/components/Scoreboard";
 import { TeamAlert } from "@/components/TeamAlert";
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { LIVE_STATUSES, type MatchDetail, type MatchEvent } from "@bancada/core";
+import { type MatchDetail, type MatchEvent } from "@bancada/core";
 import { api } from "@/lib/api";
 import { useTheme, type Theme } from "@/lib/theme";
 import { useDict } from "@/lib/i18n";
 import { usePolling } from "@/lib/usePolling";
 import { Ionicons } from "@expo/vector-icons";
-import { Card, Crest, SectionTitle } from "@/components/ui";
+import { Card, SectionTitle } from "@/components/ui";
 import type { Dictionary } from "@bancada/core";
 
 type IoniconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -32,7 +33,7 @@ export default function MatchScreen() {
   const dict = useDict();
   const { data: match, loading, refreshing, refresh } = usePolling(
     () => api.match(Number(id), liga),
-    30_000,
+    15_000,
     JSON.stringify([id, liga])
   );
 
@@ -42,66 +43,18 @@ export default function MatchScreen() {
 
   if (!match) return <Text accessibilityRole="button" onPress={refresh} style={{padding:24,color:theme.pitch}}>{dict.common.error} ↻</Text>;
 
-  const live = LIVE_STATUSES.includes(match.status);
-  const played = match.score.home != null;
-
   return (
     <ScrollView
       style={{ backgroundColor: theme.c.bg }}
       contentContainerStyle={{ padding: 14, paddingBottom: 48 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.pitch} />}
     >
-      {/* Placar */}
-      <Card theme={theme} style={{ padding: 18, alignItems: "center" }}>
-        <Text style={{ color: theme.c.subtext, fontSize: 11, marginBottom: 12 }}>
-          {new Date(match.utcDate).toLocaleString("pt-PT", {
-            weekday: "short",
-            day: "numeric",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit",
-            timeZone: "Europe/Lisbon",
-          })}
-          {match.venue ? ` · ${match.venue}` : ""}
-        </Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-          <TeamCol team={match.home} theme={theme} />
-          <View style={{ alignItems: "center", width: 96 }}>
-            <Text
-              style={{
-                fontSize: 34,
-                fontWeight: "900",
-                color: live ? theme.live : theme.c.text,
-              }}
-            >
-              {played ? `${match.score.home}–${match.score.away}` : "vs"}
-            </Text>
-            {live && (
-              <Text style={{ color: theme.live, fontWeight: "800", fontSize: 12 }}>
-                {match.status === "PAUSED"
-                  ? dict.match.halftime
-                  : `${match.minute != null ? `${match.minute}'` : dict.match.live}`}
-              </Text>
-            )}
-            {played && match.halfTimeScore.home != null && (
-              <Text style={{ color: theme.c.subtext, fontSize: 11 }}>
-                {dict.match.halftime}: {match.halfTimeScore.home}–{match.halfTimeScore.away}
-              </Text>
-            )}
-          </View>
-          <TeamCol team={match.away} theme={theme} />
-        </View>
-        {match.referee && (
-          <Text style={{ color: theme.c.subtext, fontSize: 11, marginTop: 10 }}>
-            {dict.match.referee}: {match.referee}
-          </Text>
-        )}
-      </Card>
-
-      <TeamAlert team={match.home} /><TeamAlert team={match.away} />
-      {!!match.commentary?.length && <><SectionTitle theme={theme}>{dict.match.events} · ESPN</SectionTitle>
-        <Card theme={theme} style={{padding:14,gap:12}}>{match.commentary.slice(0,12).map(c =>
-          <Text key={c.sequence} style={{color:theme.c.text}}><Text style={{fontWeight:"800"}}>{c.clock}  </Text>{c.text}</Text>)}</Card></>}
+      <Scoreboard match={match} detail />
+      {match.referee && <Text style={{color:theme.c.subtext,textAlign:"center",marginTop:10}}>{dict.match.referee} · {match.referee}</Text>}
+      <View style={{ flexDirection:"row", marginTop:14, gap:10 }}>
+        <View style={{flex:1}}><TeamAlert team={match.home}/></View>
+        <View style={{flex:1}}><TeamAlert team={match.away}/></View>
+      </View>
       {/* Eventos */}
       {match.events.length > 0 && (
         <>
@@ -126,6 +79,9 @@ export default function MatchScreen() {
         </>
       )}
 
+      {!!match.commentary?.length && <><SectionTitle theme={theme}>Minuto a minuto · ESPN</SectionTitle>
+        <Card theme={theme} style={{padding:14,gap:12}}>{match.commentary.slice(0,30).map(c =>
+          <Text key={c.sequence} style={{color:theme.c.text,lineHeight:21}}><Text style={{fontWeight:"800"}}>{c.clock}  </Text>{c.text}</Text>)}</Card></>}
       {/* Onze inicial */}
       {match.lineups && match.lineups.length >= 2 && (
         <>
@@ -160,17 +116,6 @@ export default function MatchScreen() {
         </>
       )}
     </ScrollView>
-  );
-}
-
-function TeamCol({ team, theme }: { team: MatchDetail["home"]; theme: Theme }) {
-  return (
-    <View style={{ alignItems: "center", gap: 8, flex: 1 }}>
-      <Crest team={team} size={52} />
-      <Text style={{ color: theme.c.text, fontWeight: "800", fontSize: 13, textAlign: "center" }}>
-        {team.shortName}
-      </Text>
-    </View>
   );
 }
 
@@ -267,7 +212,7 @@ function StatBars({ match, theme, dict }: { match: MatchDetail; theme: Theme; di
               </View>
               <View style={{ flexDirection: "row", height: 5, borderRadius: 3, overflow: "hidden", gap: 2 }}>
                 <View style={{ flex: h / total, backgroundColor: theme.pitch }} />
-                <View style={{ flex: a / total, backgroundColor: theme.c.chip }} />
+                <View style={{ flex: a / total, backgroundColor: "#8995CE" }} />
               </View>
             </View>
           );

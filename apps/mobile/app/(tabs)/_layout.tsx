@@ -8,8 +8,8 @@ function LogoTitle() {
   const theme = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-      <Text style={{ fontSize: 20, fontWeight: "900", color: theme.c.text }}>bancada</Text>
-      <Text style={{ fontSize: 20, fontWeight: "900", color: theme.pitch }}>.</Text>
+      <Text style={{ fontSize: 25, letterSpacing: -1.2, fontWeight: "900", color: theme.c.text }}>bancada</Text>
+      <Text style={{ fontSize: 25, letterSpacing: -1.2, fontWeight: "900", color: theme.pitch }}>.</Text>
     </View>
   );
 }
@@ -35,7 +35,7 @@ export default function TabsLayout() {
         headerTitleAlign: "center",
         headerTintColor: theme.c.text,
         tabBarLabelStyle: { fontWeight: "700" },
-        tabBarActiveBackgroundColor: theme.c.bg,
+        tabBarHideOnKeyboard: true,
         tabBarStyle: { backgroundColor: theme.c.card, borderTopColor: theme.c.border },
         tabBarActiveTintColor: theme.pitch,
         tabBarInactiveTintColor: theme.c.subtext,
@@ -45,8 +45,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: dict.nav.home,
-          tabBarIcon: ({ color, size }) => <Ionicons name="home" size={size - 2} color={color} />,
+          title: "Hoje",
+          tabBarIcon: ({ color, size }) => <Ionicons name="today" size={size - 2} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -60,7 +60,7 @@ export default function TabsLayout() {
         name="classificacao"
         options={{
           title: dict.nav.standings,
-          tabBarIcon: ({ color, size }) => <Ionicons name="list" size={size - 2} color={color} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="podium" size={size - 2} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -68,7 +68,7 @@ export default function TabsLayout() {
         options={{
           title: dict.nav.clubs,
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="shield-half" size={size - 2} color={color} />
+            <Ionicons name="star" size={size - 2} color={color} />
           ),
         }}
       />
