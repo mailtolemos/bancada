@@ -121,6 +121,8 @@ export interface TeamLineup {
 }
 
 export interface MatchDetail extends Match {
+  projections?: TeamLineup[];
+  prices?: { source: string; fetched: string; live: boolean; decimal: number[] };
   commentary?: Array<{ sequence: number; clock: string; text: string }>;
   events: MatchEvent[];
   lineups: TeamLineup[] | null;

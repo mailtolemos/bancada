@@ -1,3 +1,4 @@
+import { cached } from "../cache";
 /**
  * Fornecedor por omissão: API pública da ESPN (sem chave).
  * Cobre a Liga Portugal (e as principais ligas europeias) com resultados ao
@@ -32,12 +33,12 @@ function seasonYear(): number {
   return now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
 }
 
-async function espn<T>(url: string): Promise<T> {
+async function espn<T>(url: string, timeout=8000): Promise<T> {
   const res = await fetch(url, {
     // Nota: o edge da ESPN rejeita alguns User-Agents; este passa de forma fiável.
     headers: { "User-Agent": "curl/8.5.0", Accept: "*/*" },
     cache: "no-store",
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(timeout),
   });
   if (!res.ok) throw new Error(`ESPN ${res.status}`);
   return res.json() as Promise<T>;
@@ -91,7 +92,15 @@ function minute(s: EspnStatus): number | null {
   return m ? Number(m[1]) : null;
 }
 
+type Official = { displayName?: string; fullName?: string; position?: {name?: string; displayName?: string} };
+function refereeName(list?: Official[]) {
+  const ref = list?.find(o=>/^(main |head |center )?referee$/i.test(o.position?.name ?? o.position?.displayName ?? ""))
+    ?? list?.find(o=>!o.position);
+  return ref?.displayName || ref?.fullName;
+}
+
 interface EspnCompetition {
+  officials?: Official[];
   venue?: { fullName?: string };
   competitors: Array<{
     homeAway: "home" | "away";
@@ -440,8 +449,22 @@ export async function getMatchDetail(league: League, id: number): Promise<MatchD
   const events = (data.keyEvents ?? [])
     .map((k) => toEvent(k, base))
     .filter((e): e is MatchEvent => e !== null);
-  const lineups = toLineups(data.rosters ?? [], base);
+  const lineups = toLineups((data.rosters ?? []).filter(r=>r.roster?.filter(p=>p.starter).length===11), base);
   const stats = toStats(data.boxscore?.teams ?? []);
+  const prices = market(data, base.status);
+  const projections = !lineups && ["TIMED","SCHEDULED"].includes(base.status)
+    ? await Promise.all([base.home,base.away].map(async team => {
+        const last = data.lastFiveGames?.find(g=>Number(g.team?.id)===team.id)?.events
+          ?.filter(e=>/^\d+$/.test(e.id) && Date.parse(e.gameDate)<Math.min(Date.now(),Date.parse(base.utcDate)) && Number(e.id)!==id)
+          .sort((a,b)=>Date.parse(b.gameDate)-Date.parse(a.gameDate))[0];
+        if (!last) return null;
+        return cached("previous-xi:"+last.id+":"+team.id, 3600000, async ()=>{
+          const previous = await espn<EspnSummary>(`${BASE}/${slug(league)}/summary?event=${last.id}`, 3000);
+          if (previous.header?.competitions?.[0]?.status?.type.state!=="post") return null;
+          const rows = previous.rosters?.map(r=>({...r,homeAway:undefined})) ?? [];
+          return toLineups(rows,base)?.find(x=>x.teamId===team.id && x.startXI.length===11) ?? null;
+        }).catch(()=>null);
+      })) : [];
 
   // Resultado ao intervalo a partir dos linescores (golos da 1ª parte).
   const half = (side: "home" | "away"): number | null => {
@@ -453,9 +476,11 @@ export async function getMatchDetail(league: League, id: number): Promise<MatchD
 
   return {
     ...base,
+    prices,
+    projections: projections.filter((x): x is TeamLineup => !!x),
     halfTimeScore: played ? { home: half("home"), away: half("away") } : base.halfTimeScore,
     venue: data.gameInfo?.venue?.fullName ?? base.venue,
-    referee: data.gameInfo?.officials?.[0]?.displayName ?? null,
+    referee: refereeName(data.gameInfo?.officials) ?? refereeName(header.officials) ?? null,
     events,
     commentary: (data.commentary ?? []).filter(c => c.text && Number.isFinite(c.sequence))
       .map(c => ({ sequence: c.sequence, clock: c.time?.displayValue ?? "", text: c.text }))
@@ -466,14 +491,40 @@ export async function getMatchDetail(league: League, id: number): Promise<MatchD
   };
 }
 
+type Quote = { moneyLine?: number };
+type Market = {
+  provider?: { name?: string };
+  homeTeamOdds?: Quote;
+  awayTeamOdds?: Quote;
+  drawOdds?: Quote;
+  moneyline?: Partial<Record<"home"|"draw"|"away", { live?: { odds?: string } }>>;
+};
+
+function market(data: EspnSummary, status: MatchStatus): MatchDetail["prices"] {
+  const live = status==="IN_PLAY" || status==="PAUSED";
+  if (!live && status!=="TIMED" && status!=="SCHEDULED") return;
+  for (const p of data.pickcenter ?? []) {
+    if (!p.provider?.name) continue;
+    // Closing lines often remain in the feed after kick-off.
+    const values = live
+      ? [p.moneyline?.home,p.moneyline?.draw,p.moneyline?.away].map(x=>Number(x?.live?.odds?.replace("−","-")))
+      : [p.homeTeamOdds,p.drawOdds,p.awayTeamOdds].map(x=>Number(x?.moneyLine));
+    if (!values.every(x=>Number.isFinite(x) && Math.abs(x)>=100)) continue;
+    const decimal = values.map(x=>1+(x>0 ? x/100 : -100/x));
+    return { source:p.provider.name, fetched:new Date().toISOString(), live, decimal };
+  }
+}
+
 interface EspnSummary {
+  pickcenter?: Market[];
+  lastFiveGames?: {team?: {id:string}; events?: {id:string;gameDate:string}[]}[];
   commentary?: Array<{sequence: number; time?: {displayValue?: string}; text: string}>;
   header?: {
     competitions?: Array<EspnCompetition & { date?: string; status?: EspnStatus }>;
   };
   gameInfo?: {
     venue?: { fullName?: string };
-    officials?: Array<{ displayName?: string }>;
+    officials?: Official[];
   };
   keyEvents?: EspnKeyEvent[];
   rosters?: EspnRoster[];
@@ -541,7 +592,7 @@ interface EspnRoster {
 
 function toLineups(rosters: EspnRoster[], match: Match): TeamLineup[] | null {
   const filled = rosters.filter((r) => (r.roster?.length ?? 0) > 0);
-  if (filled.length < 2) return null;
+  if (!filled.length) return null;
 
   return filled.map((r) => {
     const teamId =
