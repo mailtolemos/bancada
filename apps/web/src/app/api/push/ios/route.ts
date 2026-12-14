@@ -9,6 +9,7 @@ export async function POST(req: Request) {
     return new Response(null, { status: 400 });
   }
   if (!kvConfigured() || (!appleConfigured() && body.clubs.length)) return new Response(null, { status: 503 });
-  await replaceAppleClubs(body.token, body.clubs);
+  const language = ["en", "fr"].includes(body.language) ? body.language : "pt";
+  await replaceAppleClubs(body.token, body.clubs, language);
   return new Response(null, { status: 204 });
 }

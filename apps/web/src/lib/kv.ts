@@ -115,11 +115,12 @@ export async function kvSMembers(key: string): Promise<string[]> {
 }
 
 // Replace all club memberships atomically, including removal after opt-out.
-export async function replaceAppleClubs(token: string, clubs: number[]) {
+export async function replaceAppleClubs(token: string, clubs: number[], language: string = "pt") {
   const script = `local old = redis.call('SMEMBERS',KEYS[1])
     for _,id in ipairs(old) do redis.call('SREM','ios:club:'..id,ARGV[1]) end
     redis.call('DEL',KEYS[1])
-    for i=2,#ARGV do redis.call('SADD',KEYS[1],ARGV[i]); redis.call('SADD','ios:club:'..ARGV[i],ARGV[1]) end
+    if #ARGV > 2 then redis.call('SET',KEYS[2],ARGV[2]) else redis.call('DEL',KEYS[2]) end
+    for i=3,#ARGV do redis.call('SADD',KEYS[1],ARGV[i]); redis.call('SADD','ios:club:'..ARGV[i],ARGV[1]) end
     return 1`;
-  await redis(["EVAL", script, 1, "ios:device:" + token, token, ...clubs]);
+  await redis(["EVAL", script, 2, "ios:device:" + token, "ios:language:" + token, token, language, ...clubs]);
 }

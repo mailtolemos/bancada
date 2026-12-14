@@ -10,12 +10,12 @@ export function Scoreboard({ match, detail = false }: { match: Match; detail?: b
   const dict = useDict();
   const date = new Date(match.utcDate);
   const live = LIVE_STATUSES.includes(match.status);
-  const label = ({ POSTPONED: "Adiado", CANCELLED: "Cancelado", SUSPENDED: "Suspenso", AWARDED: "Atribuído" } as Record<string,string>)[match.status] ?? (match.status === "PAUSED" ? dict.match.halftime : live
+  const label = ({ POSTPONED: dict.match.postponed, CANCELLED: dict.match.cancelled, SUSPENDED: dict.match.suspended, AWARDED: dict.t("awarded") } as Record<string,string>)[match.status] ?? (match.status === "PAUSED" ? dict.match.halftime : live
     ? match.minute == null ? dict.match.live : match.minute + "′"
-    : match.status === "FINISHED" ? dict.match.finished : date.toLocaleDateString("pt-PT", { weekday: "short", day: "numeric", month: "short" }));
+    : match.status === "FINISHED" ? dict.match.finished : date.toLocaleDateString(dict.locale, { weekday: "short", day: "numeric", month: "short" }));
   const result = match.score.home != null && match.score.away != null
     ? [match.score.home, match.score.away].join(" – ")
-    : date.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+    : date.toLocaleTimeString(dict.locale, { hour: "2-digit", minute: "2-digit" });
   return (
     <Pressable disabled={detail} accessibilityRole={detail ? "summary" : "button"}
       onPress={() => router.push({ pathname: "/jogo/[id]", params: { id: match.id, liga: match.leagueId } })}
@@ -30,11 +30,11 @@ export function Scoreboard({ match, detail = false }: { match: Match; detail?: b
         <Side team={match.home} />
         <View style={{ flex: 1.15, alignItems: "center", gap: 4 }}>
           <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: "white", fontSize: 40, fontWeight: "900", letterSpacing: -1.5, fontVariant: ["tabular-nums"] }}>{result}</Text>
-          {match.halfTimeScore.home != null && <Text style={{ color: "#DADFFB", fontSize: 11 }}>HT  {match.halfTimeScore.home} – {match.halfTimeScore.away}</Text>}
+          {match.halfTimeScore.home != null && <Text style={{ color: "#DADFFB", fontSize: 11 }}>{dict.match.halftime}  {match.halfTimeScore.home} – {match.halfTimeScore.away}</Text>}
         </View>
         <Side team={match.away} />
       </View>
-      <Text style={{ color: "#D3D7F2", textAlign: "center", fontSize: 12 }}>{[date.toLocaleDateString("pt-PT"), match.venue].filter(Boolean).join("   ·   ")}</Text>
+      <Text style={{ color: "#D3D7F2", textAlign: "center", fontSize: 12 }}>{[date.toLocaleDateString(dict.locale), match.venue].filter(Boolean).join("   ·   ")}</Text>
     </Pressable>
   );
 }

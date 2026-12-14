@@ -38,7 +38,7 @@ export default function MatchesScreen() {
         const chosen = !live && i === offset+7;
         return <Pressable key={i} accessibilityRole="button" accessibilityState={{selected:chosen}} onPress={() => choose(i-7)}
           style={{width:60,borderRadius:17,alignItems:"center",paddingVertical:11,gap:4,backgroundColor:chosen ? lime : theme.c.card}}>
-          <Text style={{fontWeight:"700",fontSize:12,color:chosen ? ink : theme.c.subtext}}>{i === 7 ? "Hoje" : day.toLocaleDateString("pt-PT",{weekday:"short"})}</Text>
+          <Text style={{fontWeight:"700",fontSize:12,color:chosen ? ink : theme.c.subtext}}>{i === 7 ? dict.common.today : day.toLocaleDateString(dict.locale,{weekday:"short"})}</Text>
           <Text style={{fontWeight:"900",fontSize:21,color:chosen ? ink : theme.c.text}}>{day.getDate()}</Text>
         </Pressable>;
       })}
@@ -47,14 +47,14 @@ export default function MatchesScreen() {
       <Pressable onPress={() => choose(offset,!live)} style={{paddingVertical:14}}>
         <Text style={{color:theme.live,fontWeight:"900"}}>{live ? "✓ " : "● "}{dict.match.live}</Text>
       </Pressable>
-      {[{id:"",shortName:"Todas"}, ...leagues].map(l => <Pressable key={l.id} onPress={() => setLeague(l.id)} style={{paddingVertical:14}}>
+      {[{id:"",shortName:dict.t("all")}, ...leagues].map(l => <Pressable key={l.id} onPress={() => setLeague(l.id)} style={{paddingVertical:14}}>
         <Text style={{color:league === l.id ? theme.pitch : theme.c.subtext,fontWeight:"800"}}>{l.shortName}</Text>
       </Pressable>)}
     </ScrollView>
     <ScrollView key={String(offset)+league+live} contentContainerStyle={{paddingHorizontal:16,paddingBottom:40}}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.pitch}/>}>
       {loading ? <ActivityIndicator color={theme.pitch}/> : !data ? <Text style={{color:theme.pitch}} onPress={refresh}>{dict.common.error} ↻</Text>
-        : !groups.length ? <Text style={{color:theme.c.subtext,textAlign:"center",padding:24}}>{live ? dict.home.noLive : "Sem jogos nesta data."}</Text>
+        : !groups.length ? <Text style={{color:theme.c.subtext,textAlign:"center",padding:24}}>{live ? dict.home.noLive : dict.home.noMatchesDay}</Text>
         : groups.map(l => <View key={l.id}>
           <SectionTitle theme={theme}>{l.shortName}</SectionTitle>
           {matches.filter(m => m.leagueId === l.id).sort((a,b) => a.utcDate.localeCompare(b.utcDate))

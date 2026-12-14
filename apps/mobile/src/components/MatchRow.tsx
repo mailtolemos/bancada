@@ -1,23 +1,22 @@
+import { useDict } from "@/lib/i18n";
 import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { getLeague, LIVE_STATUSES, type Dictionary, type Match } from "@bancada/core";
 import type { Theme } from "@/lib/theme";
 import { Card, Crest } from "./ui";
 
-function timeStr(iso: string): string {
-  return new Date(iso).toLocaleTimeString("pt-PT", {
+function timeStr(iso: string, locale: string): string {
+  return new Date(iso).toLocaleTimeString(locale, {
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Europe/Lisbon",
   });
 }
 
-function dayStr(iso: string): string {
-  return new Date(iso).toLocaleDateString("pt-PT", {
+function dayStr(iso: string, locale: string): string {
+  return new Date(iso).toLocaleDateString(locale, {
     weekday: "short",
     day: "numeric",
     month: "short",
-    timeZone: "Europe/Lisbon",
   });
 }
 
@@ -32,6 +31,7 @@ export function MatchRow({
   dict: Dictionary;
   showDay?: boolean;
 }) {
+  const { locale } = useDict();
   const router = useRouter();
   const live = LIVE_STATUSES.includes(match.status);
   const played = match.score.home != null;
@@ -67,15 +67,15 @@ export function MatchRow({
             </Text>
           ) : played ? (
             <Text style={{ color: theme.c.subtext, fontSize: 11, fontWeight: "600" }}>
-              {dict.match.finished}{showDay ? "\n" + dayStr(match.utcDate) : ""}
+              {dict.match.finished}{showDay ? "\n" + dayStr(match.utcDate, locale) : ""}
             </Text>
           ) : (
             <>
               <Text style={{ color: theme.c.text, fontWeight: "700", fontSize: 13 }}>
-                {timeStr(match.utcDate)}
+                {timeStr(match.utcDate, locale)}
               </Text>
               {showDay && (
-                <Text style={{ color: theme.c.subtext, fontSize: 10 }}>{dayStr(match.utcDate)}</Text>
+                <Text style={{ color: theme.c.subtext, fontSize: 10 }}>{dayStr(match.utcDate, locale)}</Text>
               )}
             </>
           )}

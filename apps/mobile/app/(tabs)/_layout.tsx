@@ -1,3 +1,4 @@
+import { LanguageButton } from "@/components/LanguageButton";
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
@@ -22,8 +23,9 @@ export default function TabsLayout() {
     <Tabs
       backBehavior="history"
       screenOptions={({ route, navigation }) => ({
+        headerRight: () => <LanguageButton />,
         headerLeft: route.name === "index" ? undefined : () => (
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" style={{ width: 48, height: 44, alignItems: "center", justifyContent: "center" }}
+          <Pressable accessibilityRole="button" accessibilityLabel={dict.t("back")} style={{ width: 48, height: 44, alignItems: "center", justifyContent: "center" }}
             onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate("index")}>
             <Ionicons name="chevron-back" size={25} color={theme.c.text} />
           </Pressable>
@@ -45,7 +47,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Hoje",
+          title: dict.common.today,
           tabBarIcon: ({ color, size }) => <Ionicons name="today" size={size - 2} color={color} />,
         }}
       />

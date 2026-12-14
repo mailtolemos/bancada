@@ -29,7 +29,7 @@ export default function HomeScreen() {
   const mine = [...live, ...next, ...results].filter(follows);
   const hero = live.find(follows) ?? live[0] ?? mine[0] ?? next[0] ?? results[0];
   const sections = [
-    { title: "Os meus clubes", rows: mine, limit: 4 },
+    { title: dict.home.myClubs, rows: mine, limit: 4 },
     { title: dict.home.liveNow, rows: live.filter(m => !follows(m)), limit: 8 },
     { title: dict.home.upcoming, rows: next.filter(m => !follows(m)), limit: 5 },
     { title: dict.home.recent, rows: results.filter(m => !follows(m)), limit: 3 },
@@ -39,11 +39,11 @@ export default function HomeScreen() {
     <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 14 }}>
       <View style={{ flex: 1 }}>
         <Text style={{ color: theme.pitch, fontWeight: "800", fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase" }}>
-          {new Date().toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long" })}
+          {new Date().toLocaleDateString(dict.locale, { weekday: "long", day: "numeric", month: "long" })}
         </Text>
-        <Text style={{ color: theme.c.text, fontSize: 34, letterSpacing: -1.4, fontWeight: "900" }}>Hoje</Text>
+        <Text style={{ color: theme.c.text, fontSize: 34, letterSpacing: -1.4, fontWeight: "900" }}>{dict.common.today}</Text>
       </View>
-      <Pressable accessibilityLabel="Gerir alertas" onPress={() => router.navigate("/clubes")}
+      <Pressable accessibilityLabel={dict.t("manage")} onPress={() => router.navigate("/clubes")}
         style={{ padding: 13, backgroundColor: theme.c.card, borderRadius: 25 }}>
         <Ionicons name="notifications-outline" color={theme.c.text} size={23} />
       </Pressable>
@@ -53,7 +53,7 @@ export default function HomeScreen() {
     {!clubs.length && <Pressable onPress={() => router.navigate("/clubes")}
       style={{ flexDirection: "row", gap: 10, alignItems: "center", paddingVertical: 16 }}>
       <Ionicons name="star-outline" color={theme.pitch} size={21} />
-      <Text style={{ flex: 1, color: theme.pitch, fontWeight: "700" }}>Escolher clubes e alertas</Text>
+      <Text style={{ flex: 1, color: theme.pitch, fontWeight: "700" }}>{dict.t("choose")}</Text>
       <Ionicons name="arrow-forward" color={theme.pitch} size={18} />
     </Pressable>}
     {sections.map(section => {

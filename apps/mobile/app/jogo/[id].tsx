@@ -79,7 +79,7 @@ export default function MatchScreen() {
         </>
       )}
 
-      {!!match.commentary?.length && <><SectionTitle theme={theme}>Minuto a minuto · ESPN</SectionTitle>
+      {!!match.commentary?.length && <><SectionTitle theme={theme}>{dict.t("commentary")} · ESPN</SectionTitle>
         <Card theme={theme} style={{padding:14,gap:12}}>{match.commentary.slice(0,30).map(c =>
           <Text key={c.sequence} style={{color:theme.c.text,lineHeight:21}}><Text style={{fontWeight:"800"}}>{c.clock}  </Text>{c.text}</Text>)}</Card></>}
       {/* Onze inicial */}

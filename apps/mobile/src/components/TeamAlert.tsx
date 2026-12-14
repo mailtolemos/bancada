@@ -1,3 +1,4 @@
+import { useDict } from "@/lib/i18n";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, Linking, Pressable, Text } from "react-native";
 import { useFocusEffect } from "expo-router";
@@ -7,6 +8,7 @@ import { favourites } from "@/lib/favourites";
 import { useTheme } from "@/lib/theme";
 
 export function TeamAlert({team, compact = false, onChange}: { team: TeamRef; compact?: boolean; onChange?: (ids: number[]) => void }) {
+  const dict = useDict();
   const theme = useTheme();
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -21,18 +23,18 @@ export function TeamAlert({team, compact = false, onChange}: { team: TeamRef; co
     setBusy(true);
     try {
       if (!enabled && !(await favourites.reminders(true))) {
-        Alert.alert("Notificações", "Permite as notificações da Bancada no iPhone.", [
-          { text: "Cancelar", style: "cancel" }, { text: "Definições", onPress: () => Linking.openSettings() },
+        Alert.alert(dict.t("notifications"), dict.t("permission"), [
+          { text: dict.t("cancel"), style: "cancel" }, { text: dict.t("settings"), onPress: () => Linking.openSettings() },
         ]);
         return;
       }
       const ids = await favourites.selectAlertTeam(team.id, !enabled);
       onChange?.(ids);
       setEnabled(ids.includes(team.id));
-    } catch { Alert.alert("Falha na ligação", "Não foi possível confirmar os alertas. Tenta novamente."); }
+    } catch { Alert.alert(dict.t("connection"), dict.t("retry")); }
     finally { setBusy(false); }
   }
-  return <Pressable accessibilityRole="switch" accessibilityLabel={"Alertas · " + team.shortName}
+  return <Pressable accessibilityRole="switch" accessibilityLabel={dict.t("alerts")+" · " + team.shortName}
     accessibilityState={{checked:enabled,disabled:busy}} disabled={busy} onPress={toggle}
     style={{ minHeight:44, minWidth:44, flexDirection:"row", gap:8, justifyContent:"center", alignItems:"center",
       backgroundColor:enabled ? theme.pitch : theme.c.chip, borderRadius:14, paddingHorizontal:10 }}>

@@ -86,47 +86,49 @@ function toSnapshot(matches: Match[], prev: Snapshot = {}, events: GoalEvent[] =
   return snap;
 }
 
-function payloadFor(event: GoalEvent): PushPayload {
+function payloadFor(event: GoalEvent, language = "pt"): PushPayload {
+  const tr = (pt: string, en: string, fr: string) => language === "fr" ? fr : language === "en" ? en : pt;
   const m = event.match;
   const score = m.score.home != null ? `${m.score.home}–${m.score.away}` : "";
-  const url = `/pt/jogo/${m.id}`;
+  const url = `/${language}/jogo/${m.id}`;
   if (event.kind === "prematch") {
-    const hora = new Date(m.utcDate).toLocaleTimeString("pt-PT", {
+    const hora = new Date(m.utcDate).toLocaleTimeString(tr("pt-PT","en-GB","fr-FR"), {
       hour: "2-digit",
       minute: "2-digit",
       timeZone: "Europe/Lisbon",
     });
     return {
-      title: `Daqui a pouco: ${m.home.shortName} vs ${m.away.shortName}`,
-      body: `Começa às ${hora}${m.venue ? ` · ${m.venue}` : ""}`,
+      title: `${tr("Daqui a pouco", "Coming up", "À suivre")}: ${m.home.shortName} vs ${m.away.shortName}`,
+      body: `${tr("Começa às", "Kick-off at", "Coup d’envoi à")} ${hora} ${tr("(Lisboa)", "(Lisbon)", "(Lisbonne)")}${m.venue ? ` · ${m.venue}` : ""}`,
       url,
       tag: `pre-${m.id}`,
     };
   }
   if (event.kind === "kickoff") {
     return {
-      title: `Começou: ${m.home.shortName} vs ${m.away.shortName}`,
-      body: m.venue ?? "Apito inicial",
+      title: `${tr("Começou", "Kick-off", "Coup d’envoi")}: ${m.home.shortName} vs ${m.away.shortName}`,
+      body: m.venue ?? tr("Apito inicial", "Match started", "Début du match"),
       url,
       tag: `kickoff-${m.id}`,
     };
   }
   if (event.kind === "halftime" || event.kind === "resume" || event.kind === "red") {
-    const title = event.kind === "red" ? "Cartão vermelho" : event.kind === "resume" ? "Recomeçou o jogo" : "Intervalo";
+    const title = event.kind === "red" ? tr("Cartão vermelho", "Red card", "Carton rouge")
+      : event.kind === "resume" ? tr("Recomeçou o jogo", "Second half", "Reprise") : tr("Intervalo", "Half-time", "Mi-temps");
     return { title: event.label ? title + " · " + event.label : title,
       body: m.home.shortName + " " + score + " " + m.away.shortName, url, tag: [event.kind,m.id,event.card].filter(Boolean).join("-") };
   }
   if (event.kind === "fulltime") {
     return {
-      title: `Final: ${m.home.shortName} ${score} ${m.away.shortName}`,
-      body: "Resultado final",
+      title: `${tr("Final","Full-time","Fin du match")}: ${m.home.shortName} ${score} ${m.away.shortName}`,
+      body: tr("Resultado final","Final score","Score final"),
       url,
       tag: `ft-${m.id}`,
     };
   }
   const scorer = event.scorer === "home" ? m.home.shortName : m.away.shortName;
   return {
-    title: `GOLO do ${scorer}!`,
+    title: tr(`GOLO do ${scorer}!`, `GOAL for ${scorer}!`, `BUT pour ${scorer} !`),
     body: `${m.home.shortName} ${score} ${m.away.shortName}${m.minute != null ? ` · ${m.minute}'` : ""}`,
     url,
     tag: `goal-${m.id}-${m.score.home}-${m.score.away}`,
@@ -181,7 +183,7 @@ export async function runGoalWatch(force = false): Promise<{ events: number; sen
     const homeSlug = clubMetaForTeamName(event.match.home.name).slug;
     const awaySlug = clubMetaForTeamName(event.match.away.name).slug;
     const results = await Promise.allSettled([
-      sendApple([event.match.home.id, event.match.away.id], payload),
+      sendApple([event.match.home.id, event.match.away.id], language => payloadFor(event, language)),
       sendToClub(homeSlug, payload),
       sendToClub(awaySlug, payload),
     ]);

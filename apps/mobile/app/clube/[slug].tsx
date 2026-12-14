@@ -62,7 +62,7 @@ export default function ClubScreen() {
   if (meta.instagram) links.push({ label: "Instagram", url: meta.instagram });
   if (meta.youtube) links.push({ label: "YouTube", url: meta.youtube });
   if (meta.reddit) links.push({ label: "Reddit", url: meta.reddit });
-  if (meta.forum) links.push({ label: "Fórum", url: meta.forum });
+  if (meta.forum) links.push({ label: dict.t("forum"), url: meta.forum });
   links.push({
     label: dict.clubs.addToCalendar,
     url: `${API}/api/calendar?team=${team.id}&name=${encodeURIComponent(team.shortName)}`,
@@ -88,7 +88,7 @@ export default function ClubScreen() {
             </Text>
           </View>
           {row && <View style={{ alignItems: "center" }}>
-            <Text style={{ color: theme.c.text, fontWeight: "900", fontSize: 22 }}>{row.position}º</Text>
+            <Text style={{ color: theme.c.text, fontWeight: "900", fontSize: 22 }}>{dict.language === "pt" ? row.position + "º" : "#" + row.position}</Text>
             <Text style={{ color: theme.c.subtext, fontSize: 11 }}>
               {row.points} {dict.standings.points.toLowerCase()}
             </Text>
@@ -99,7 +99,7 @@ export default function ClubScreen() {
             if (!favourites) return;
             setIds(await favourites.setFavourite(team.id, !ids.includes(team.id)));
             await refreshReminders().catch(() => {});
-          }}><Text style={{ color: theme.pitch }}>{ids.includes(team.id) ? "★ Favorito" : "☆ Adicionar aos favoritos"}</Text></Pressable>
+          }}><Text style={{ color: theme.pitch }}>{ids.includes(team.id) ? "★ " + dict.t("favourite") : "☆ " + dict.t("add")}</Text></Pressable>
           <TeamAlert team={team} />
         </View>}
         <ScrollView

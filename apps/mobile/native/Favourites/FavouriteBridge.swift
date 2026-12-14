@@ -37,7 +37,7 @@ class BancadaFavourites: NSObject {
     var clubs = Set(FavouriteStore.clubs)
     if enabled { clubs.insert(team.intValue) } else { clubs.remove(team.intValue) }
     defaults.set(Array(clubs).sorted(), forKey: "clubs")
-    WidgetCenter.shared.reloadTimelines(ofKind: "BancadaScores")
+    WidgetCenter.shared.reloadAllTimelines()
     resolve(Array(clubs))
   }
 
@@ -62,6 +62,13 @@ class BancadaFavourites: NSObject {
       let settings = await UNUserNotificationCenter.current().notificationSettings()
       resolve(settings.authorizationStatus == .authorized && FavouritePush.confirmed)
     }
+  }
+
+  @objc func setLanguage(_ code: String) {
+    guard ["pt", "en", "fr"].contains(code) else { return }
+    FavouriteStore.defaults?.set(code, forKey: "language")
+    WidgetCenter.shared.reloadAllTimelines()
+    Task { @MainActor in FavouritePush.refresh() }
   }
 
   @objc func refreshPush() { Task { @MainActor in FavouritePush.refresh() } }
@@ -108,7 +115,7 @@ enum FavouritePush {
     request.timeoutInterval = 12
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.httpBody = try JSONSerialization.data(withJSONObject: ["token": token, "clubs": clubs])
+    request.httpBody = try JSONSerialization.data(withJSONObject: ["token": token, "clubs": clubs, "language": FavouriteStore.language])
     let (_, response) = try await URLSession.shared.data(for: request)
     guard (response as? HTTPURLResponse)?.statusCode == 204 else { throw URLError(.badServerResponse) }
   }

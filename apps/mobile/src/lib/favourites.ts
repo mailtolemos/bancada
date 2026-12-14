@@ -1,6 +1,7 @@
 import { NativeModules } from "react-native";
 
 export const favourites = NativeModules.BancadaFavourites as {
+  setLanguage(code: string): void;
   alertTeams(): Promise<number[]>;
   selectAlertTeam(id: number, enabled: boolean): Promise<number[]>;
   favourites(): Promise<number[]>;

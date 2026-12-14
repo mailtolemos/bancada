@@ -1,6 +1,6 @@
 import { createSign } from "node:crypto";
 import { connect } from "node:http2";
-import { kvSMembers, kvSRem } from "./kv";
+import { kvGet, kvSMembers, kvSRem } from "./kv";
 import type { PushPayload } from "./push";
 
 export function appleConfigured() {
@@ -20,11 +20,12 @@ function bearer() {
   return cached.token;
 }
 
-export async function sendApple(teams: number[], payload: PushPayload) {
+export async function sendApple(teams: number[], localize: (language: string) => PushPayload) {
   if (!appleConfigured()) return 0;
   const recipients = new Set((await Promise.all(teams.map(id => kvSMembers("ios:club:" + id)))).flat());
   if (!recipients.size) return 0;
   const outcomes = await Promise.all([...recipients].map(async token => {
+    const payload = localize(await kvGet("ios:language:" + token) ?? "pt");
     const status = await deliverApple(token, payload.title, payload.body, payload.url);
     if (status === 410) await Promise.all(teams.map(id => kvSRem("ios:club:" + id, token)));
     return status;

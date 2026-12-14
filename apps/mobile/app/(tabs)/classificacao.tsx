@@ -25,7 +25,7 @@ export default function StandingsScreen() {
     >
       <LeagueChips current={league} onChange={setLeague} theme={theme} />
       <View style={{flexDirection:"row",gap:18,marginBottom:12}}>
-        {[dict.nav.standings, "Marcadores"].map((title,i) => <Pressable key={title} onPress={() => showPlayers(i === 1)}
+        {[dict.nav.standings, dict.nav.scorers].map((title,i) => <Pressable key={title} onPress={() => showPlayers(i === 1)}
           style={{paddingVertical:12,borderBottomWidth:3,borderColor:players === (i===1) ? theme.pitch : "transparent"}}>
           <Text style={{fontWeight:"800",fontSize:16,color:players === (i===1) ? theme.pitch : theme.c.subtext}}>{title}</Text>
         </Pressable>)}
@@ -39,11 +39,11 @@ export default function StandingsScreen() {
             <Text style={{color:theme.c.subtext,fontSize:13}}>{row.team.shortName}</Text>
           </View>
           <Text style={{color:theme.pitch,fontSize:20,fontWeight:"900"}}>{row.goals}</Text>
-        </View>) : <Text style={{color:theme.c.subtext}} onPress={scorers.refresh}>Sem marcadores disponíveis. ↻</Text>
+        </View>) : <Text style={{color:theme.c.subtext}} onPress={scorers.refresh}>{dict.t("scorersEmpty")} ↻</Text>
       : loading || players ? (
         <ActivityIndicator color={theme.pitch} style={{ marginVertical: 32 }} />
       ) : (
-        !data?.length ? <Text onPress={refresh} style={{color:theme.c.subtext}}>Sem classificação disponível. ↻</Text> : <StandingsList
+        !data?.length ? <Text onPress={refresh} style={{color:theme.c.subtext}}>{dict.t("standingsEmpty")} ↻</Text> : <StandingsList
           standings={data ?? []}
           theme={theme}
           dict={dict}
