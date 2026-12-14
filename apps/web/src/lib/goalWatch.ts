@@ -59,10 +59,10 @@ export function detectEvents(prev: Snapshot, matches: Match[], now = Date.now())
     }
     if (before.status === "IN_PLAY" && m.status === "PAUSED") events.push({ kind: "halftime", match: m });
     if (before.status === "PAUSED" && m.status === "IN_PLAY") events.push({ kind: "resume", match: m });
-    if (m.score.home != null && before.h != null && m.score.home > before.h) {
+    if (m.score.home != null && (live || LIVE_STATUSES.includes(before.status as Match["status"])) && m.score.home > (before.h ?? 0)) {
       events.push({ kind: "goal", match: m, scorer: "home" });
     }
-    if (m.score.away != null && before.a != null && m.score.away > before.a) {
+    if (m.score.away != null && (live || LIVE_STATUSES.includes(before.status as Match["status"])) && m.score.away > (before.a ?? 0)) {
       events.push({ kind: "goal", match: m, scorer: "away" });
     }
     if (before.status !== "FINISHED" && m.status === "FINISHED" && LIVE_STATUSES.includes(before.status as Match["status"])) {
@@ -74,7 +74,7 @@ export function detectEvents(prev: Snapshot, matches: Match[], now = Date.now())
 
 function toSnapshot(matches: Match[], prev: Snapshot = {}, events: GoalEvent[] = []): Snapshot {
   const notified = new Set(events.filter((e) => e.kind === "prematch").map((e) => e.match.id));
-  const snap: Snapshot = {};
+  const snap: Snapshot = Object.fromEntries(Object.entries(prev).filter(([, m]) => m.status !== "FINISHED"));
   for (const m of matches) {
     const key = String(m.id);
     snap[key] = { h: m.score.home, a: m.score.away, status: m.status };
@@ -141,7 +141,7 @@ const LOCK_KEY = "goalwatch:lock";
 export async function runGoalWatch(force = false): Promise<{ events: number; sent: number }> {
   if (!pushConfigured() && !appleConfigured()) return { events: 0, sent: 0 };
   // Throttle curto: golos devem chegar depressa, mas sem martelar as fontes.
-  if (!(await kvLock(LOCK_KEY, force ? 15 : 20))) return { events: 0, sent: 0 };
+  if (!(await kvLock(LOCK_KEY, force ? 45 : 30))) return { events: 0, sent: 0 };
 
   const lists = await Promise.all(
     activeLeagues().map((l) => getMatches(l.id).catch(() => [] as Match[]))
@@ -151,11 +151,12 @@ export async function runGoalWatch(force = false): Promise<{ events: number; sen
 
   const prevRaw = await kvGet(SNAP_KEY);
   const prev: Snapshot = prevRaw ? (JSON.parse(prevRaw) as Snapshot) : {};
-  const events = prevRaw ? detectEvents(prev, matches) : [];
+  const events = detectEvents(prev, matches);
 
-  for (const match of matches.filter(m => LIVE_STATUSES.includes(m.status) || (m.status === "FINISHED" && prev[String(m.id)]?.status !== "FINISHED" && prev[String(m.id)]))) {
+  const watched = matches.filter(m => LIVE_STATUSES.includes(m.status) || (m.status === "FINISHED" && prev[String(m.id)]?.status !== "FINISHED" && prev[String(m.id)]));
+  await Promise.all(watched.map(async match => {
     const detail = await getMatchDetail(match.id, match.leagueId).catch(() => null);
-    if (!detail) continue;
+    if (!detail) return;
     const key = "goalwatch:cards:" + match.id;
     const prior = await kvGet(key);
     const seen = new Set<string>(prior ? JSON.parse(prior) : []);
@@ -167,7 +168,7 @@ export async function runGoalWatch(force = false): Promise<{ events: number; sen
       seen.add(card);
     }
     await kvSet(key, JSON.stringify([...seen]), 86400);
-  }
+  }));
   // Guarda o snapshot novo antes de enviar (evita duplicados em corridas).
   await kvSet(SNAP_KEY, JSON.stringify(toSnapshot(matches, prev, events)), 24 * 3600);
 
@@ -176,12 +177,12 @@ export async function runGoalWatch(force = false): Promise<{ events: number; sen
     const payload = payloadFor(event);
     const homeSlug = clubMetaForTeamName(event.match.home.name).slug;
     const awaySlug = clubMetaForTeamName(event.match.away.name).slug;
-    const results = await Promise.all([
+    const results = await Promise.allSettled([
       sendApple([event.match.home.id, event.match.away.id], payload),
       sendToClub(homeSlug, payload),
       sendToClub(awaySlug, payload),
     ]);
-    sent += results.reduce((a, b) => a + b, 0);
+    sent += results.reduce((sum, result) => sum + (result.status === "fulfilled" ? result.value : 0), 0);
   }
   return { events: events.length, sent };
 }

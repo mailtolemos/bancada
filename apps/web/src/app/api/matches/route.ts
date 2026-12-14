@@ -1,7 +1,7 @@
 import { activeLeagues } from "@bancada/core";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { getLiveMatches, getMatches, getTeamMatches, isDemo } from "@/lib/data";
-import { triggerGoalWatch } from "@/lib/goalWatch";
+import { runGoalWatch } from "@/lib/goalWatch";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   const liveOnly = req.nextUrl.searchParams.get("live") === "1";
   const teamId = req.nextUrl.searchParams.get("team");
   // O próprio tráfego de polling alimenta o detetor de golos (throttle 45s).
-  triggerGoalWatch();
+  after(async () => { await runGoalWatch(); });
   try {
     let matches;
     if (teamId != null && Number.isFinite(Number(teamId))) {
@@ -19,13 +19,13 @@ export async function GET(req: NextRequest) {
       const seen = new Set(window.map((m) => m.id));
       matches = [...window, ...fixtures.filter((m) => !seen.has(m.id))];
     } else if (league === "all") {
-      matches = (await Promise.all(activeLeagues().map(l => getMatches(l.id)))).flat();
+      matches = (await Promise.all(activeLeagues().map(l => getMatches(l.id).catch(() => [])))).flat();
     } else {
       matches = liveOnly ? await getLiveMatches(league) : await getMatches(league);
     }
     return NextResponse.json(
       { matches, demo: isDemo() },
-      { headers: { "Cache-Control": "public, s-maxage=20, stale-while-revalidate=60" } }
+      { headers: { "Cache-Control": "public, s-maxage=10, stale-while-revalidate=10" } }
     );
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 502 });

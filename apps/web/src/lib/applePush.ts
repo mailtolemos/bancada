@@ -24,27 +24,37 @@ export async function sendApple(teams: number[], payload: PushPayload) {
   if (!appleConfigured()) return 0;
   const recipients = new Set((await Promise.all(teams.map(id => kvSMembers("ios:club:" + id)))).flat());
   if (!recipients.size) return 0;
+  const outcomes = await Promise.all([...recipients].map(async token => {
+    const status = await deliverApple(token, payload.title, payload.body, payload.url);
+    if (status === 410) await Promise.all(teams.map(id => kvSRem("ios:club:" + id, token)));
+    return status;
+  }));
+  return outcomes.filter(status => status === 200).length;
+}
+
+export async function deliverApple(token: string, title: string, body: string, url?: string) {
   const authorization = "bearer " + bearer();
   const client = connect("https://api.push.apple.com");
-  client.on("error", () => {});
-  let sent = 0;
   try {
-    for (const token of recipients) {
-      const status = await new Promise<number>(resolve => {
-        const req = client.request({ ":method": "POST", ":path": "/3/device/" + token,
-          authorization, "apns-topic": "app.bancada.mobile", "apns-push-type": "alert",
-          "apns-expiration": String(Math.floor(Date.now()/1000) + 600) });
-        req.setTimeout(8000, () => req.destroy());
-        let code = 0;
-        req.on("response", headers => { code = Number(headers[":status"]); });
-        req.on("error", () => resolve(0));
-        req.on("close", () => resolve(code));
-        req.resume();
-        req.end(JSON.stringify({ aps: { alert: { title: payload.title, body: payload.body }, sound: "default" }, url: payload.url }));
+    return await new Promise<number>(resolve => {
+      client.on("error", () => resolve(0));
+      const req = client.request({
+        ":method": "POST", ":path": "/3/device/" + token,
+        authorization, "apns-topic": "app.bancada.mobile", "apns-push-type": "alert",
+        "apns-expiration": String(Math.floor(Date.now()/1000) + 600)
       });
-      if (status === 200) sent++;
-      if (status === 410) await Promise.all(teams.map(id => kvSRem("ios:club:" + id, token)));
-    }
-  } finally { client.close(); }
-  return sent;
+      const timeout = setTimeout(() => client.destroy(), 8000);
+      let status = 0;
+      let reason = "";
+      req.on("response", headers => { status = Number(headers[":status"]); });
+      req.on("data", chunk => { reason += chunk; });
+      req.on("error", () => resolve(0));
+      req.on("close", () => {
+        clearTimeout(timeout);
+        if (status !== 200) console.warn("APNs", status, reason.slice(0, 120));
+        resolve(status);
+      });
+      req.end(JSON.stringify({ aps: { alert: { title, body }, sound: "default" }, url }));
+    });
+  } finally { client.destroy(); }
 }
