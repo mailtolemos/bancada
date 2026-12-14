@@ -32,6 +32,15 @@ export function useDict() {
 }
 
 const labels = {
+  papers: ["Jornais","Newspapers","Journaux"],
+  portugal: ["Portugal","Portugal","Portugal"],
+  spain: ["Espanha","Spain","Espagne"],
+  uk: ["Reino Unido","UK","Royaume-Uni"],
+  italy: ["Itália","Italy","Italie"],
+  france: ["França","France","France"],
+  germany: ["Alemanha","Germany","Allemagne"],
+  reload: ["Atualizar capa","Refresh front page","Actualiser la une"],
+  openCover: ["Abrir capa na fonte","Open front page at source","Voir la une à la source"],
   back: ["Voltar","Back","Retour"],
   manage: ["Gerir alertas","Manage alerts","Gérer les alertes"],
   choose: ["Escolher clubes e alertas","Choose clubs and alerts","Choisir mes clubs et alertes"],
