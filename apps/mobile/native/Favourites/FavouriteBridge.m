@@ -10,9 +10,3 @@ RCT_EXTERN_METHOD(testPush:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseR
 RCT_EXTERN_METHOD(setLanguage:(NSString *)code)
 RCT_EXTERN_METHOD(refreshPush)
 @end
-
-#import <React/RCTViewManager.h>
-@interface RCT_EXTERN_MODULE(BancadaPressManager, RCTViewManager)
-RCT_EXPORT_VIEW_PROPERTY(publication, NSString)
-RCT_EXPORT_VIEW_PROPERTY(onLoadState, RCTDirectEventBlock)
-@end

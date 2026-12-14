@@ -1,3 +1,4 @@
+import { refreshCovers } from "@/lib/covers";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 import { refreshReminders } from "@/lib/favourites";
@@ -9,7 +10,7 @@ export const unstable_settings = { initialRouteName: "(tabs)" };
 
 export default function RootLayout() {
   useEffect(() => {
-    const refresh = () => { refreshReminders().catch(() => {}); };
+    const refresh = () => { void refreshCovers(); refreshReminders().catch(() => {}); };
     refresh();
     const listener = AppState.addEventListener("change", state => { if (state === "active") refresh(); });
     return () => listener.remove();
