@@ -26,6 +26,7 @@ export const api = {
     get<{ match: MatchDetail }>(`/api/match/${id}${league ? `?league=${league}` : ""}`).then(
       (d) => d.match
     ),
+  groups: (league:string)=>get<{groups:import("@bancada/core").StandingsGroup[]}>("/api/standings?league="+league).then(d=>d.groups),
   standings: (league?: string) =>
     get<{ standings: StandingRow[] }>(
       `/api/standings${league ? `?league=${league}` : ""}`

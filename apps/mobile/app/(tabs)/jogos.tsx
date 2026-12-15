@@ -1,3 +1,4 @@
+import {LeagueChips} from "@/components/LeagueChips";
 import { useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { activeLeagues, LIVE_STATUSES } from "@bancada/core";
@@ -26,10 +27,12 @@ export default function MatchesScreen() {
     : new Date(match.utcDate).toDateString() === selected.toDateString());
   const leagues = activeLeagues().filter(l => matches.some(m => m.leagueId === l.id));
   const groups = leagues.filter(l => !league || league === l.id);
+  const nextGames = league && !live && !groups.length ? (data??[]).filter(m=>m.leagueId===league && Date.parse(m.utcDate)>Date.now() && ["TIMED","SCHEDULED"].includes(m.status))
+    .sort((a,b)=>a.utcDate.localeCompare(b.utcDate)).slice(0,8):[];
   function choose(day: number, liveOnly = false) {
     setOffset(day);
     setLive(liveOnly);
-    setLeague("");
+
   }
   return <View style={{ flex:1 }}>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}} ref={dateRail} onLayout={event => dateRail.current?.scrollTo({x: Math.max(0, 508-event.nativeEvent.layout.width/2), animated:false})}
@@ -43,14 +46,12 @@ export default function MatchesScreen() {
         </Pressable>;
       })}
     </ScrollView>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}} contentContainerStyle={{paddingHorizontal:16,gap:16}}>
-      <Pressable onPress={() => choose(offset,!live)} style={{paddingVertical:14}}>
+    <View style={{flexDirection:"row",alignItems:"center",marginHorizontal:16,gap:12,marginBottom:8}}>
+      <LeagueChips theme={theme} current={league} onChange={setLeague} all/>
+      <Pressable onPress={()=>choose(offset,!live)} style={{paddingVertical:14}}>
         <Text style={{color:theme.live,fontWeight:"900"}}>{live ? "✓ " : "● "}{dict.match.live}</Text>
       </Pressable>
-      {[{id:"",shortName:dict.t("all")}, ...leagues].map(l => <Pressable key={l.id} onPress={() => setLeague(l.id)} style={{paddingVertical:14}}>
-        <Text style={{color:league === l.id ? theme.pitch : theme.c.subtext,fontWeight:"800"}}>{l.shortName}</Text>
-      </Pressable>)}
-    </ScrollView>
+    </View>
     <ScrollView key={String(offset)+league+live} contentContainerStyle={{paddingHorizontal:16,paddingBottom:40}}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.pitch}/>}>
       {loading ? <ActivityIndicator color={theme.pitch}/> : !data ? <Text style={{color:theme.pitch}} onPress={refresh}>{dict.common.error} ↻</Text>
@@ -60,6 +61,10 @@ export default function MatchesScreen() {
           {matches.filter(m => m.leagueId === l.id).sort((a,b) => a.utcDate.localeCompare(b.utcDate))
             .map(m => <MatchRow key={m.id} match={m} theme={theme} dict={dict} />)}
         </View>)}
+      {nextGames.length>0 && <View>
+        <SectionTitle theme={theme}>{dict.home.upcoming}</SectionTitle>
+        {nextGames.map(m=><MatchRow key={m.id} match={m} dict={dict} theme={theme} showDay/>)}
+      </View>}
     </ScrollView>
   </View>;
 }

@@ -216,10 +216,6 @@ export async function getMatchDetail(id: number, leagueId?: string): Promise<Mat
   ).catch(() => null);
   if (!base) return isDemo() ? demoMatchDetail(id) : null;
 
-  if (lg.id==="primeira-liga" && !base.referee) {
-    const referee=await portugal.referee(base).catch(()=>null);
-    if(referee) return {...base,referee};
-  }
   if (af.isConfigured() && base.richness !== "full") {
     const enrichment = await cached(
       `match:${id}:rich`,

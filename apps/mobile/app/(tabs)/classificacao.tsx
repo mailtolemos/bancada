@@ -15,7 +15,7 @@ export default function StandingsScreen() {
   const [league, setLeague] = useState<string>(DEFAULT_LEAGUE);
   const [players, showPlayers] = useState(false);
   const scorers = usePolling(() => players ? api.scorers(league) : Promise.resolve([]), undefined, league + players);
-  const { data, loading, refreshing, refresh } = usePolling(() => api.standings(league), undefined, league);
+  const { data, loading, refreshing, refresh } = usePolling(() => api.groups(league), undefined, league);
 
   return (
     <ScrollView
@@ -23,9 +23,9 @@ export default function StandingsScreen() {
       contentContainerStyle={{ padding: 14, paddingBottom: 40 }}
       refreshControl={<RefreshControl refreshing={players ? scorers.refreshing : refreshing} onRefresh={players ? scorers.refresh : refresh} tintColor={theme.pitch} />}
     >
-      <LeagueChips current={league} onChange={setLeague} theme={theme} />
+      <LeagueChips current={league} onChange={id=>{setLeague(id);showPlayers(false)}} theme={theme} />
       <View style={{flexDirection:"row",gap:18,marginBottom:12}}>
-        {[dict.nav.standings, dict.nav.scorers].map((title,i) => <Pressable key={title} onPress={() => showPlayers(i === 1)}
+        {(["liga-3","segunda-liga"].includes(league)?[dict.nav.standings]:[dict.nav.standings, dict.nav.scorers]).map((title,i) => <Pressable key={title} onPress={() => showPlayers(i === 1)}
           style={{paddingVertical:12,borderBottomWidth:3,borderColor:players === (i===1) ? theme.pitch : "transparent"}}>
           <Text style={{fontWeight:"800",fontSize:16,color:players === (i===1) ? theme.pitch : theme.c.subtext}}>{title}</Text>
         </Pressable>)}
@@ -43,12 +43,14 @@ export default function StandingsScreen() {
       : loading || players ? (
         <ActivityIndicator color={theme.pitch} style={{ marginVertical: 32 }} />
       ) : (
-        !data?.length ? <Text onPress={refresh} style={{color:theme.c.subtext}}>{dict.t("standingsEmpty")} ↻</Text> : <StandingsList
-          standings={data ?? []}
+        !data?.length ? <Text onPress={refresh} style={{color:theme.c.subtext}}>{dict.t("standingsEmpty")} ↻</Text> : data.map((group,i)=><View key={i} style={{marginBottom:16}}>
+          {group.name && <Text style={{fontWeight:"800",color:theme.pitch,marginBottom:8}}>{group.name.replace("Group ",dict.language==="pt"?"Série ":dict.language==="fr"?"Groupe ":"Group ")}</Text>}
+          <StandingsList
+          standings={group.rows}
           theme={theme}
           dict={dict}
           linkClubs={league === DEFAULT_LEAGUE}
-        />
+        /></View>)
       )}
     </ScrollView>
   );

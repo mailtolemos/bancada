@@ -106,13 +106,21 @@ export function refreshCovers(force=false) {
       const timer=setTimeout(()=>controller.abort(),12000);
       try {
         const response=await fetch(url,{signal:controller.signal});
-        if(response.ok) queue.push(...parseEditions(index,await response.text()));
+        if(response.ok) {
+          const editions=parseEditions(index,await response.text());
+          if(editions.length) {
+            const first=editions.shift()!;
+            queue.push(...editions);
+            await download(first,force);
+          }
+        }
       } finally {clearTimeout(timer);}
     }));
     const worker=async()=>{while(queue.length) await download(queue.shift()!,force).catch(()=>{});};
     await Promise.all([worker(),worker(),worker()]);
     checked=Date.now();
-    if(covers().length) marker.write(String(checked));
+    if(new Set(covers().map(item=>item.country)).size===6) marker.write(String(checked));
+    else checked=Date.now()-interval+300000;
   }).catch(()=>{}).finally(()=>{active=undefined;publish();});
   publish();
   return active;

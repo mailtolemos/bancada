@@ -18,3 +18,17 @@ unless project.targets.any? { |t| t.name == 'BancadaScores' }
   end
   project.save
 end
+
+unless project.targets.any? { |t| t.name == 'GoalBadge' }
+  group = project.main_group.new_group('GoalBadge','../native/Favourites')
+  badge = project.new_target(:app_extension, 'GoalBadge', :ios, '17.0')
+  badge.source_build_phase.add_file_reference(group.new_file('GoalBadge.swift'))
+  app.add_dependency(badge)
+  phase = app.new_copy_files_build_phase('Embed Goal Badge')
+  phase.symbol_dst_subfolder_spec = :plug_ins
+  phase.add_file_reference(badge.product_reference)
+  badge.build_configurations.each do |c|
+    c.build_settings.merge!({'PRODUCT_NAME'=>'GoalBadge','PRODUCT_BUNDLE_IDENTIFIER'=>'app.bancada.mobile.goalbadge','INFOPLIST_FILE'=>'../native/Favourites/GoalBadge.plist','DEVELOPMENT_TEAM'=>'4B3VCXD894','SWIFT_VERSION'=>'5.0','SKIP_INSTALL'=>'YES','TARGETED_DEVICE_FAMILY'=>'1','APPLICATION_EXTENSION_API_ONLY'=>'YES','CODE_SIGN_STYLE'=>'Automatic'})
+  end
+  project.save
+end

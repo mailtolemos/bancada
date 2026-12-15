@@ -1,7 +1,9 @@
 import type {Match,MatchDetail,MatchEvent,StandingRow,TeamRef} from "@bancada/core";
 import {cached} from "../cache";
 
-const competitions:Record<string,number>={"primeira-liga":73,"segunda-liga":74,"liga-3":7927};
+const competitions:Record<string,number>={"primeira-liga":73,"segunda-liga":74,"liga-3":7927,
+  "premier-league":7,"la-liga":11,"serie-a":17,bundesliga:25,"ligue-1":35,
+  "champions-league":572,"europa-league":573};
 export const lower=(id:string)=>id==="segunda-liga"||id==="liga-3";
 const offset=100000000;
 type Club={id:number;name:string;symbolicName?:string;score?:number};
@@ -66,12 +68,18 @@ export async function standings(id:string){
 }
 const aliases:Record<string,string>={"fc famalicao":"famalicao","c.d. nacional":"nacional madeira","vitoria de guimaraes":"guimaraes",
   "estrela":"estrela da amadora","academico de viseu":"viseu","gil vicente":"gil vicente fc","braga":"sc braga","casa pia":"casa pia ac"};
-function key(s:string){const n=s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();return aliases[n]??n;}
+function key(s:string){
+  const n=s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const normalized=(aliases[n]??n).replace(/^fc | fc$/g,"");
+  const extra:Record<string,string>={"paris saint-germain":"psg","tottenham hotspur":"tottenham","internazionale":"inter milan","atletico madrid":"atletico de madrid","olympique de marseille":"marseille"};
+  return extra[normalized]??normalized;
+}
 export async function referee(m:Match){
+  if(!competitions[m.leagueId]||lower(m.leagueId))return null;
   return cached("pt:ref:"+m.id,1800000,async()=>{
     const found=(await games(m.leagueId)).filter(g=>Math.abs(Date.parse(g.startTime)-Date.parse(m.utcDate))<3600000 &&
       key(g.homeCompetitor.name)===key(m.home.name)&&key(g.awayCompetitor.name)===key(m.away.name));
     if(found.length!==1) return null;
-    return (await game(found[0].id,73)).officials?.[0]?.name??null;
+    return (await game(found[0].id,competitions[m.leagueId])).officials?.[0]?.name??null;
   },0);
 }

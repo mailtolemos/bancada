@@ -27,8 +27,16 @@ export default function HomeScreen() {
   const next = matches.filter(m => ["SCHEDULED","TIMED"].includes(m.status) && Date.parse(m.utcDate) > Date.now() - 3600000);
   const results = matches.filter(m => m.status === "FINISHED").reverse();
   const mine = [...live, ...next, ...results].filter(follows);
-  const hero = live.find(follows) ?? live[0] ?? mine[0] ?? next[0] ?? results[0];
+  const major=/^(Benfica|Sporting CP|FC Porto|Braga|Real Madrid|Barcelona|Atlético Madrid|Liverpool|Arsenal|Manchester City|Manchester United|Chelsea|Tottenham Hotspur|Paris Saint-Germain|Bayern Munich|Borussia Dortmund|Juventus|AC Milan|Internazionale|Inter Milan|Napoli|AS Roma|Ajax|PSV Eindhoven)$/i;
+  const weight:Record<string,number>={"champions-league":10,"europa-league":7,"conference-league":5,"primeira-liga":6,"premier-league":6,"la-liga":6,"serie-a":5,bundesliga:5,"ligue-1":4};
+  const rank=(m:Match)=>(weight[m.leagueId]??1)+[m.home,m.away].filter(t=>major.test(t.name)).length*7+(LIVE_STATUSES.includes(m.status)?3:0);
+  const today=new Date().toDateString();
+  const big=matches.filter(m=>new Date(m.utcDate).toDateString()===today && ["TIMED","SCHEDULED","IN_PLAY","PAUSED","FINISHED"].includes(m.status))
+    .sort((a,b)=>rank(b)-rank(a));
+  const hero=live.find(follows)??big[0]??live[0]??mine[0]??next[0]??results[0];
+  const highlights=big.filter(m=>m.id!==hero?.id).slice(0,4);
   const sections = [
+    {title:dict.language==="pt"?"Destaques de hoje":dict.language==="fr"?"À l’affiche aujourd’hui":"Today’s top matches",rows:highlights,limit:4},
     { title: dict.home.myClubs, rows: mine, limit: 4 },
     { title: dict.home.liveNow, rows: live.filter(m => !follows(m)), limit: 8 },
     { title: dict.home.upcoming, rows: next.filter(m => !follows(m)), limit: 5 },
@@ -57,7 +65,7 @@ export default function HomeScreen() {
       <Ionicons name="arrow-forward" color={theme.pitch} size={18} />
     </Pressable>}
     {sections.map(section => {
-      const rows = section.rows.filter(m => m.id !== hero?.id).slice(0, section.limit);
+      const rows = section.rows.filter(m => m.id !== hero?.id && (section.rows===highlights || !highlights.includes(m))).slice(0, section.limit);
       return rows.length ? <View key={section.title}>
         <SectionTitle theme={theme}>{section.title}</SectionTitle>
         {rows.map(match => <MatchRow key={match.id} match={match} dict={dict} theme={theme} showDay />)}
