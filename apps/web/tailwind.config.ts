@@ -1,11 +1,5 @@
 import type { Config } from "tailwindcss";
 
-/**
- * Sistema de design "estádio à noite":
- * - neutral → cinzas com um toque de verde (relvado à sombra)
- * - pitch   → verde-esmeralda elétrico (a marca em ação)
- * - volt    → realce luminoso (destaques, glow, ao vivo)
- */
 const config: Config = {
   darkMode: "class",
   content: [
@@ -16,36 +10,36 @@ const config: Config = {
     extend: {
       colors: {
         neutral: {
-          50: "#f6f8f6",
-          100: "#eef1ee",
-          200: "#dde3de",
-          300: "#c2ccc4",
-          400: "#94a098",
-          500: "#6b7770",
-          600: "#4d5751",
-          700: "#3a423d",
-          800: "#252b27",
-          900: "#151a17",
-          950: "#0b0e0c",
+          50: "#fffcf6",
+          100: "#fbf3e5",
+          200: "#e9decc",
+          300: "#d7cbb8",
+          400: "#a1a6af",
+          500: "#687185",
+          600: "#505c72",
+          700: "#394966",
+          800: "#203655",
+          900: "#102342",
+          950: "#07142c",
         },
         pitch: {
-          50: "#ecfdf3",
-          100: "#d2f9e3",
-          200: "#a9f0cb",
-          300: "#71e3ac",
-          400: "#38cf88",
-          500: "#14b96d",
-          600: "#0a9a58",
-          700: "#0a7b49",
-          800: "#0c613c",
-          900: "#0b5033",
-          950: "#04291a",
+          50: "#fff5f1",
+          100: "#ffe5df",
+          200: "#ffc9bd",
+          300: "#ffa798",
+          400: "#ff887a",
+          500: "#e44337",
+          600: "#be201b",
+          700: "#a21916",
+          800: "#831915",
+          900: "#631717",
+          950: "#411010",
         },
         volt: {
-          300: "#86f7bd",
-          400: "#4deda0",
-          500: "#22e584",
-          600: "#12c96e",
+          300: "#ffb2a3",
+          400: "#ff887a",
+          500: "#f04b41",
+          600: "#c8231e",
         },
       },
       fontFamily: {
@@ -54,7 +48,7 @@ const config: Config = {
       boxShadow: {
         card: "0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px -6px rgb(0 0 0 / 0.06)",
         "card-hover": "0 2px 4px rgb(0 0 0 / 0.05), 0 12px 32px -8px rgb(0 0 0 / 0.12)",
-        glow: "0 0 0 1px rgb(34 229 132 / 0.22), 0 8px 32px -8px rgb(34 229 132 / 0.35)",
+        glow: "0 0 0 1px rgb(197 32 27 / 0.22), 0 8px 32px -8px rgb(197 32 27 / 0.35)",
         "glow-live": "0 0 0 1px rgb(239 68 68 / 0.25), 0 8px 28px -8px rgb(239 68 68 / 0.35)",
       },
       animation: {

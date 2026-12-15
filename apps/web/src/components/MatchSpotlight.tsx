@@ -141,8 +141,8 @@ export function MatchSpotlight({ locale, dict }: { locale: Locale; dict: Diction
   const league = getLeague(match.leagueId);
   const homeMeta = clubMetaForTeamName(match.home.name);
   const awayMeta = clubMetaForTeamName(match.away.name);
-  const colorA = homeMeta.colors.primary !== "#64748B" ? homeMeta.colors.primary : "#0a9a58";
-  const colorB = awayMeta.colors.primary !== "#64748B" ? awayMeta.colors.primary : "#14532d";
+  const colorA = homeMeta.colors.primary !== "#64748B" ? homeMeta.colors.primary : "#be201b";
+  const colorB = awayMeta.colors.primary !== "#64748B" ? awayMeta.colors.primary : "#102342";
 
   const kickoff = new Date(match.utcDate).getTime();
   const delta = Math.max(0, kickoff - now);
@@ -160,7 +160,7 @@ export function MatchSpotlight({ locale, dict }: { locale: Locale; dict: Diction
       className={`relative block overflow-hidden rounded-3xl text-white transition-transform hover:-translate-y-0.5 ${
         live ? "shadow-glow-live" : "shadow-glow"
       } animate-fade-up`}
-      style={{ background: "#0b0e0c" }}
+      style={{ background: "#07142c" }}
     >
       {/* faixas de cor dos dois clubes */}
       <div

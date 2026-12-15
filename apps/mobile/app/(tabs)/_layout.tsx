@@ -1,16 +1,16 @@
 import { LanguageButton } from "@/components/LanguageButton";
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, Text, View } from "react-native";
+import { Image, Pressable, Text, View } from "react-native";
 import { useTheme } from "@/lib/theme";
 import { useDict } from "@/lib/i18n";
 
 function LogoTitle() {
   const theme = useTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-      <Text style={{ fontSize: 25, letterSpacing: -1.2, fontWeight: "900", color: theme.c.text }}>bancada</Text>
-      <Text style={{ fontSize: 25, letterSpacing: -1.2, fontWeight: "900", color: theme.pitch }}>.</Text>
+    <View style={{flexDirection:"row",alignItems:"center",gap:7}}>
+      <Image source={require("../../assets/icon.png")} style={{width:36,height:36,borderRadius:9}}/>
+      <Text style={{fontSize:24,letterSpacing:-1.3,fontWeight:"900",color:theme.c.text}}>bancada</Text>
     </View>
   );
 }

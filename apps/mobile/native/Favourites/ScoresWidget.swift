@@ -174,7 +174,7 @@ private struct ClubBadge: View {
 private struct ScoresView: View {
   @Environment(\.widgetFamily) private var family
   let entry: Entry
-  private let lime = Color(red:0.78,green:1,blue:0.41)
+  private let accentRed = Color(red:1,green:0.49,blue:0.42)
   private var small: Bool { family == .systemSmall }
 
   private func side(_ team:Team, home:Bool, featured:Bool) -> some View {
@@ -209,12 +209,12 @@ private struct ScoresView: View {
           Text("\(g.score.home.map(String.init) ?? "–") : \(g.score.away.map(String.init) ?? "–")")
             .font(.system(size:featured ? 20 : 15,weight:.heavy,design:.rounded))
           HStack(spacing:3) {
-            if g.live { Circle().fill(lime).frame(width:5,height:5) }
+            if g.live { Circle().fill(accentRed).frame(width:5,height:5) }
             Text(g.phase).font(.system(size:10,weight:.bold))
-          }.foregroundStyle(g.live ? lime : Color.white.opacity(0.7))
+          }.foregroundStyle(g.live ? accentRed : Color.white.opacity(0.7))
         }
       }.lineLimit(1).minimumScaleFactor(0.64).frame(width:small ? 47 : 66)
-        .padding(.vertical,1).background(g.live ? lime.opacity(0.12) : .white.opacity(0.055),in:RoundedRectangle(cornerRadius:8))
+        .padding(.vertical,1).background(g.live ? accentRed.opacity(0.12) : .white.opacity(0.055),in:RoundedRectangle(cornerRadius:8))
       side(g.away,home:false,featured:featured)
     }.frame(maxHeight:.infinity)
   }
@@ -237,7 +237,7 @@ private struct ScoresView: View {
             }.padding(.vertical,3)
           }.buttonStyle(.plain).accessibilityLabel(tr("Página seguinte","Next page","Page suivante"))
         }
-      }.foregroundStyle(lime)
+      }.foregroundStyle(Color(red:0.99,green:0.93,blue:0.84))
       if visible.isEmpty {
         Text(entry.message).font(.caption).multilineTextAlignment(.center).frame(maxHeight:.infinity)
       }
@@ -246,7 +246,8 @@ private struct ScoresView: View {
         match(row,featured:visible.count==1)
       }
       HStack(spacing:3) {
-        Text("bancada.").font(.system(size:11,weight:.black,design:.rounded))
+        Image("Seat").resizable().frame(width:14,height:14).clipShape(RoundedRectangle(cornerRadius:3))
+        Text("bancada").font(.system(size:11,weight:.black,design:.rounded))
         Spacer(minLength:1)
         Image(systemName:"arrow.clockwise").font(.system(size:8))
         Text(entry.date,style:.time).font(.system(size:10,weight:.medium))
@@ -254,7 +255,7 @@ private struct ScoresView: View {
     }.foregroundStyle(.white).monospacedDigit()
       .environment(\.locale,Locale(identifier:tr("pt_PT","en_GB","fr_FR")))
       .containerBackground(for:.widget) {
-        LinearGradient(colors:[Color(red:0.15,green:0.16,blue:0.35),Color(red:0.045,green:0.055,blue:0.13)],startPoint:.topLeading,endPoint:.bottomTrailing)
+        LinearGradient(colors:[Color(red:0.09,green:0.18,blue:0.32),Color(red:0.025,green:0.065,blue:0.15)],startPoint:.topLeading,endPoint:.bottomTrailing)
       }
   }
 }
@@ -301,7 +302,7 @@ private struct LockScores: View {
         HStack { team(g.home); Spacer(minLength:2); Text(g.score.home.map(String.init) ?? "–").bold() }
         HStack { team(g.away); Spacer(minLength:2); Text(g.score.away.map(String.init) ?? "–").bold() }
       } else {
-        Text("bancada.").bold()
+        Text("bancada").bold()
         Text(entry.message).font(.caption2).lineLimit(2)
       }
     }.font(.system(size:13,weight:.semibold,design:.rounded)).monospacedDigit()

@@ -6,23 +6,23 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "bancada. — Todo o futebol. Num só lugar.",
+  title: "bancada — Todo o futebol. Num só lugar.",
   manifest: "/manifest.webmanifest",
   icons: { apple: "/apple-touch-icon.png" },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "bancada.",
+    title: "bancada",
   },
   description:
     "Resultados ao vivo, classificações, onze inicial, golos e notícias de múltiplas fontes fiáveis. Liga Portugal primeiro, o mundo a seguir.",
-  applicationName: "bancada.",
+  applicationName: "bancada",
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f5f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#fbf3e5" },
+    { media: "(prefers-color-scheme: dark)", color: "#07142c" },
   ],
 };
 

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "bancada.",
+    "name": "bancada",
     "slug": "bancada",
     "version": "0.1.0",
     "scheme": "bancada",
@@ -26,7 +26,7 @@
         },
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "13",
+      "buildNumber": "14",
       "entitlements": {
         "com.apple.security.application-groups": [
           "group.app.bancada.mobile"
@@ -38,13 +38,13 @@
       "package": "app.bancada.mobile",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#12382b"
+        "backgroundColor": "#FCEED6"
       }
     },
     "splash": {
       "image": "./assets/icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0a0a0a"
+      "backgroundColor": "#FCEED6"
     },
     "plugins": [
       "expo-router",

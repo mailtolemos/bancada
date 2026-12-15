@@ -6,7 +6,7 @@ import { SITE_HOST } from "@/lib/site";
 export const runtime = "nodejs";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "bancada. — resultado";
+export const alt = "bancada — resultado";
 
 /** Cartão de partilha gerado por jogo (WhatsApp, X, iMessage, …). */
 export default async function OgImage({
@@ -19,7 +19,7 @@ export default async function OgImage({
 
   const home = match?.home;
   const away = match?.away;
-  const homeColor = home ? clubMetaForTeamName(home.name).colors.primary : "#34976d";
+  const homeColor = home ? clubMetaForTeamName(home.name).colors.primary : "#be201b";
   const awayColor = away ? clubMetaForTeamName(away.name).colors.primary : "#64748B";
   const played = match?.score.home != null;
   const live = match?.status === "IN_PLAY" || match?.status === "PAUSED";
@@ -32,7 +32,7 @@ export default async function OgImage({
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          background: "linear-gradient(135deg, #0c1210 0%, #10231b 100%)",
+          background: "linear-gradient(135deg, #091b3b 0%, #271829 100%)",
           color: "white",
           fontFamily: "sans-serif",
           padding: 64,
@@ -40,26 +40,9 @@ export default async function OgImage({
       >
         {/* Marca */}
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: 14,
-              background: "linear-gradient(135deg, #2f9168, #12382b)",
-              display: "flex",
-              alignItems: "flex-end",
-              justifyContent: "center",
-              paddingBottom: 8,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "flex-end", gap: 3 }}>
-              <div style={{ width: 9, height: 14, background: "white", borderRadius: 2 }} />
-              <div style={{ width: 9, height: 22, background: "white", borderRadius: 2 }} />
-              <div style={{ width: 9, height: 30, background: "white", borderRadius: 2 }} />
-            </div>
-          </div>
+          <img alt="" src="https://www.bancada.live/icons/icon-192.png" width={64} height={64} style={{borderRadius:15}} />
           <div style={{ display: "flex", fontSize: 44, fontWeight: 900 }}>
-            bancada<span style={{ color: "#57b389" }}>.</span>
+            bancada
           </div>
           {live && (
             <div

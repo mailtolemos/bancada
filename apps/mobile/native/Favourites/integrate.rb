@@ -32,3 +32,9 @@ unless project.targets.any? { |t| t.name == 'GoalBadge' }
   end
   project.save
 end
+
+scores = project.targets.find { |t| t.name == 'BancadaScores' }
+unless scores.resources_build_phase.files_references.any? { |r| r.path == 'Seat.png' }
+  scores.resources_build_phase.add_file_reference(project.main_group['Favourites'].new_file('Seat.png'))
+  project.save
+end

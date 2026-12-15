@@ -1,4 +1,4 @@
-/* Service worker da bancada. — Web Push + clique em notificações. */
+/* Service worker da bancada — Web Push + clique em notificações. */
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -9,7 +9,7 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let data = { title: "bancada.", body: "", url: "/", tag: undefined, image: null };
+  let data = { title: "bancada", body: "", url: "/", tag: undefined, image: null };
   try {
     data = { ...data, ...event.data.json() };
   } catch {

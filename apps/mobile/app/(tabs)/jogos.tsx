@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { activeLeagues, LIVE_STATUSES } from "@bancada/core";
 import { api } from "@/lib/api";
-import { useTheme, ink, lime } from "@/lib/theme";
+import { useTheme, cream, red } from "@/lib/theme";
 import { useDict } from "@/lib/i18n";
 import { usePolling } from "@/lib/usePolling";
 import { MatchRow } from "@/components/MatchRow";
@@ -40,9 +40,9 @@ export default function MatchesScreen() {
       {days.map((day,i) => {
         const chosen = !live && i === offset+7;
         return <Pressable key={i} accessibilityRole="button" accessibilityState={{selected:chosen}} onPress={() => choose(i-7)}
-          style={{width:60,borderRadius:17,alignItems:"center",paddingVertical:11,gap:4,backgroundColor:chosen ? lime : theme.c.card}}>
-          <Text style={{fontWeight:"700",fontSize:12,color:chosen ? ink : theme.c.subtext}}>{i === 7 ? dict.common.today : day.toLocaleDateString(dict.locale,{weekday:"short"})}</Text>
-          <Text style={{fontWeight:"900",fontSize:21,color:chosen ? ink : theme.c.text}}>{day.getDate()}</Text>
+          style={{width:60,borderRadius:17,alignItems:"center",paddingVertical:11,gap:4,backgroundColor:chosen ? red : theme.c.card}}>
+          <Text style={{fontWeight:"700",fontSize:12,color:chosen ? cream : theme.c.subtext}}>{i === 7 ? dict.common.today : day.toLocaleDateString(dict.locale,{weekday:"short"})}</Text>
+          <Text style={{fontWeight:"900",fontSize:21,color:chosen ? cream : theme.c.text}}>{day.getDate()}</Text>
         </Pressable>;
       })}
     </ScrollView>

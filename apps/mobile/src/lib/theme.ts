@@ -1,17 +1,18 @@
 import { useColorScheme } from "react-native";
 
-export const ink = "#10152D";
-export const lime = "#D2FC68";
+export const ink = "#091B3B";
+export const cream = "#FCEED6";
+export const red = "#BE201B";
 const day = {
-  bg: "#F1F3F9", card: "#FFFFFF", text: ink, subtext: "#586079",
-  border: "#DCE1EE", chip: "#E3E7F3",
+  bg: "#FBF3E5", card: "#FFFCF6", text: ink, subtext: "#535C6C",
+  border: "#E6D9C6", chip: "#F1E5D2",
 };
 const night = {
-  bg: "#0A0D1C", card: "#161C33", text: "#F5F6FF", subtext: "#AEB8D1",
-  border: "#29324E", chip: "#222B47",
+  bg: "#07142C", card: "#102342", text: "#FFF4E1", subtext: "#C2C5CE",
+  border: "#283B56", chip: "#203655",
 };
 export function useTheme() {
   const dark = useColorScheme() === "dark";
-  return { dark, c: dark ? night : day, pitch: dark ? lime : "#493CC5", live: dark ? "#FF91A9" : "#BC1645" };
+  return { dark, c: dark ? night : day, pitch: dark ? "#FF887A" : red, live: dark ? "#FF9987" : "#AD1614" };
 }
 export type Theme = ReturnType<typeof useTheme>;
