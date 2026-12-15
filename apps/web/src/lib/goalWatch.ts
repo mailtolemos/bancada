@@ -28,6 +28,8 @@ export interface GoalEvent {
   kind: "prematch" | "kickoff" | "goal" | "halftime" | "resume" | "red" | "fulltime";
   match: Match;
   /** para golos: qual equipa marcou ("home" | "away") */
+  ordinal?: number;
+  own?:boolean;
   card?: string;
   label?: string;
   scorer?: "home" | "away";
@@ -70,10 +72,12 @@ export function detectEvents(prev: Snapshot, matches: Match[], now = Date.now())
     if (before.status === "IN_PLAY" && m.status === "PAUSED") events.push({ kind: "halftime", match: m });
     if (before.status === "PAUSED" && m.status === "IN_PLAY") events.push({ kind: "resume", match: m });
     if (m.score.home != null && (live || LIVE_STATUSES.includes(before.status as Match["status"])) && m.score.home > (before.h ?? 0)) {
-      events.push({ kind: "goal", match: m, scorer: "home" });
+      for(let ordinal=(before.h??0)+1;ordinal<=m.score.home;ordinal++)
+        events.push({kind:"goal",match:m,scorer:"home",ordinal});
     }
     if (m.score.away != null && (live || LIVE_STATUSES.includes(before.status as Match["status"])) && m.score.away > (before.a ?? 0)) {
-      events.push({ kind: "goal", match: m, scorer: "away" });
+      for(let ordinal=(before.a??0)+1;ordinal<=m.score.away;ordinal++)
+        events.push({kind:"goal",match:m,scorer:"away",ordinal});
     }
     if (before.status !== "FINISHED" && m.status === "FINISHED" && LIVE_STATUSES.includes(before.status as Match["status"])) {
       events.push({ kind: "fulltime", match: m });
@@ -136,12 +140,15 @@ function payloadFor(event: GoalEvent, language = "pt"): PushPayload {
       tag: `ft-${m.id}`,
     };
   }
-  const scorer = event.scorer === "home" ? m.home.shortName : m.away.shortName;
+  const club=m[event.scorer??"home"];
+  const scorer=club.shortName;
+  const by=event.label ? " · "+event.label+(event.own?tr(" (AG)"," (OG)"," (CSC)"):"") : "";
   return {
-    title: tr(`GOLO do ${scorer}!`, `GOAL for ${scorer}!`, `BUT pour ${scorer} !`),
+    title: tr(`GOLO do ${scorer}!`, `GOAL for ${scorer}!`, `BUT pour ${scorer} !`)+by,
+    image:club.crest,
     body: `${m.home.shortName} ${score} ${m.away.shortName}${m.minute != null ? ` · ${m.minute}'` : ""}`,
     url,
-    tag: `goal-${m.id}-${m.score.home}-${m.score.away}`,
+    tag: `goal-${m.id}-${event.scorer}-${event.ordinal}-${m.score.home}-${m.score.away}`,
   };
 }
 
@@ -172,6 +179,16 @@ export async function runGoalWatch(force = false): Promise<{ events: number; sen
   await Promise.all(watched.map(async match => {
     const detail = await getMatchDetail(match.id, match.leagueId).catch(() => null);
     if (!detail) return;
+    for (const goal of events.filter(e=>e.match.id===match.id && e.kind==="goal")) {
+      const side=goal.scorer!;
+      const goals=detail.events.filter(e=>["GOAL","PENALTY_GOAL","OWN_GOAL"].includes(e.type) && e.teamId===match[side].id)
+        .sort((a,b)=>a.minute-b.minute || (a.extraMinute??0)-(b.extraMinute??0));
+      const hit=goals[(goal.ordinal??1)-1];
+      if(goals.length===match.score[side] && hit?.player) {
+        goal.label=hit.player;
+        goal.own=hit.type==="OWN_GOAL";
+      }
+    }
     const key = "goalwatch:cards:" + match.id;
     const prior = await kvGet(key);
     const seen = new Set<string>(prior ? JSON.parse(prior) : []);

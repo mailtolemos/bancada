@@ -26,15 +26,16 @@ export async function sendApple(teams: number[], localize: (language: string) =>
   if (!recipients.size) return 0;
   const outcomes = await Promise.all([...recipients].map(async token => {
     const payload = localize(await kvGet("ios:language:" + token) ?? "pt");
-    const status = await deliverApple(token, payload.title, payload.body, payload.url);
+    const status = await deliverApple(token, payload.title, payload.body, payload.url, payload.image);
     if (status === 410) await Promise.all(teams.map(id => kvSRem("ios:club:" + id, token)));
     return status;
   }));
   return outcomes.filter(status => status === 200).length;
 }
 
-export async function deliverApple(token: string, title: string, body: string, url?: string) {
-  return postApple(token,{aps:{alert:{title,body},sound:"default"},url},false);
+export async function deliverApple(token: string, title: string, body: string, url?: string, crest?: string | null) {
+  const badge=crest && /^https:\/\/(a\.espncdn\.com|imagecache\.365scores\.com|crests\.football-data\.org)\//.test(crest);
+  return postApple(token,{aps:{alert:{title,body},sound:"default",...(badge?{"mutable-content":1}:{})},url,...(badge?{clubCrest:crest}:{})},false);
 }
 
 export async function sendWidgetUpdates(clubs:number[]) {

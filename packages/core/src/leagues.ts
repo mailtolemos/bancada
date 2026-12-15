@@ -22,6 +22,9 @@ export const LEAGUES: League[] = [
     active: true,
   },
 
+  {id:"segunda-liga", espnSlug:"", name:"Liga Portugal 2", shortName:"Liga Portugal 2", country:"Portugal", flag:"PT",kind:"league",region:"portugal",active:true},
+  {id:"liga-3", espnSlug:"", name:"Liga 3", shortName:"Liga 3", country:"Portugal", flag:"PT",kind:"league",region:"portugal",active:true},
+
   /* ── Competições UEFA ─────────────────────────────────── */
   {
     id: "champions-league",

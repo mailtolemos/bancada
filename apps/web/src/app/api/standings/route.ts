@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getStandings, isDemo } from "@/lib/data";
+import { getStandingsGroups, isDemo } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   const league = req.nextUrl.searchParams.get("league") ?? undefined;
   try {
-    const standings = await getStandings(league);
+    const groups = await getStandingsGroups(league);
     return NextResponse.json(
-      { standings, demo: isDemo() },
+      { groups, standings:groups.flatMap(g=>g.rows), demo: isDemo() },
       { headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600" } }
     );
   } catch (err) {

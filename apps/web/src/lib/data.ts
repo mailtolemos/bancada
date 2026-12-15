@@ -1,3 +1,4 @@
+import * as portugal from "./providers/portugal";
 /**
  * Fachada de dados — o único módulo que as páginas/rotas conhecem.
  *
@@ -87,6 +88,7 @@ export function hasLiveHint(leagueId: string): boolean {
 export async function getMatches(leagueId?: string, forWatcher=false): Promise<Match[]> {
   const lg = league(leagueId);
   if (isDemo()) return demoMatches();
+  if (portugal.lower(lg.id)) return portugal.fixtures(lg.id);
   // A stale score from another server instance can undo a correction or repeat an alert.
   if (forWatcher) return useFootballData(lg)
     ? fd.getMatches(lg, { dateFrom:dateStr(-7), dateTo:dateStr(10) })
@@ -199,6 +201,7 @@ export async function getTeamMatches(
 export async function getSeasonFixtures(leagueId?: string): Promise<Match[]> {
   const lg = league(leagueId);
   if (isDemo()) return demoMatches().filter((m) => m.status === "TIMED");
+  if (portugal.lower(lg.id)) return portugal.fixtures(lg.id);
   return cached<Match[]>(`fixtures:${lg.id}`, TTL.fixtures, () => espn.getSeasonFixtures(lg)).catch(
     () => []
   );
@@ -209,10 +212,14 @@ export async function getMatchDetail(id: number, leagueId?: string): Promise<Mat
   if (isDemo()) return demoMatchDetail(id);
 
   const base = await cached<MatchDetail>(`match:${lg.id}:${id}`, TTL.live, () =>
-    useFootballData(lg) ? fd.getMatch(lg, id) : espn.getMatchDetail(lg, id)
+    portugal.lower(lg.id) ? portugal.detail(id,lg.id) : useFootballData(lg) ? fd.getMatch(lg, id) : espn.getMatchDetail(lg, id)
   ).catch(() => null);
   if (!base) return isDemo() ? demoMatchDetail(id) : null;
 
+  if (lg.id==="primeira-liga" && !base.referee) {
+    const referee=await portugal.referee(base).catch(()=>null);
+    if(referee) return {...base,referee};
+  }
   if (af.isConfigured() && base.richness !== "full") {
     const enrichment = await cached(
       `match:${id}:rich`,
@@ -238,6 +245,7 @@ export async function getStandingsGroups(leagueId?: string): Promise<StandingsGr
   const lg = league(leagueId);
   if (isDemo()) return [{ name: null, rows: demoStandings() }];
   return cached<StandingsGroup[]>(`standings:${lg.id}`, TTL.standings, async () => {
+    if (portugal.lower(lg.id)) return portugal.standings(lg.id);
     if (useFootballData(lg)) return [{ name: null, rows: await fd.getStandings(lg) }];
     return espn.getStandings(lg);
   });
@@ -255,6 +263,7 @@ export function isScorersDemo(): boolean {
 
 export async function getScorers(leagueId?: string): Promise<Scorer[]> {
   const lg = league(leagueId);
+  if (portugal.lower(lg.id)) return [];
   if (isDemo()) return demoScorers();
   return cached<Scorer[]>(`scorers:${lg.id}`, TTL.scorers, async () => {
     if (useFootballData(lg)) return fd.getScorers(lg);
@@ -271,6 +280,7 @@ export async function getScorers(leagueId?: string): Promise<Scorer[]> {
 export async function getSeasonLabel(leagueId?: string): Promise<string | null> {
   const lg = league(leagueId);
   if (isDemo()) return null;
+  if (portugal.lower(lg.id)) return null;
   const year = await cached<number | null>(`season:${lg.id}`, 12 * 3600 * 1000, () =>
     espn.getSeasonYear(lg)
   ).catch(() => null);
